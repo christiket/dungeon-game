@@ -1,0 +1,226 @@
+import type { DungeonLevel, Entity, GameState } from './types';
+import type { GameAction, Direction } from './actions';
+import { Rng } from './rng';
+import { generateDungeon } from './dungeon/generateBsp';
+import { computeVisibility, createUnseenGrid } from './fov/bresenham';
+import { spawnMonsters, spawnItems } from './spawn';
+import { calculateDamage } from './combat';
+import { decideMonsterMove } from './ai';
+import { grantXp, createLevelComponent } from './leveling';
+import { consumeItem, equipItem } from './items';
+
+const MAP_WIDTH = 50;
+const MAP_HEIGHT = 30;
+const VIEW_RADIUS = 8;
+
+function createPlayer(pos: { x: number; y: number }): Entity {
+  return {
+    id: 'player',
+    pos,
+    glyph: '@',
+    color: '#ffe066',
+    name: 'You',
+    isPlayer: true,
+    health: { hp: 30, maxHp: 30 },
+    combat: { attack: 5, defense: 2 },
+    inventory: [],
+    equipment: {},
+    level: createLevelComponent(),
+  };
+}
+
+// Builds a brand-new floor. When descending, `carryOverPlayer` preserves the
+// player's stats/inventory/level while relocating them to the new floor's
+// start tile — only the map and its monsters/items are regenerated.
+function buildLevel(seed: number, depth: number, carryOverPlayer?: Entity): GameState {
+  const rng = new Rng(seed + depth * 7919);
+  const dungeon = generateDungeon(MAP_WIDTH, MAP_HEIGHT, rng);
+  const player: Entity = carryOverPlayer
+    ? { ...carryOverPlayer, pos: { ...dungeon.playerStart } }
+    : createPlayer({ ...dungeon.playerStart });
+
+  const occupied = new Set<string>([`${player.pos.x},${player.pos.y}`]);
+  const monsters = spawnMonsters(dungeon, rng, depth, occupied);
+  const items = spawnItems(dungeon, rng, occupied);
+
+  const entities: Record<string, Entity> = { [player.id]: player };
+  for (const entity of [...monsters, ...items]) entities[entity.id] = entity;
+
+  const visibility = computeVisibility(
+    dungeon,
+    player.pos,
+    VIEW_RADIUS,
+    createUnseenGrid(MAP_WIDTH, MAP_HEIGHT),
+  );
+
+  return {
+    status: 'playing',
+    seed,
+    rngState: rng.state,
+    depth,
+    turns: 0,
+    dungeon,
+    visibility,
+    entities,
+    playerId: player.id,
+    log: [depth === 1 ? 'You descend into the dungeon.' : `You descend to depth ${depth}.`],
+  };
+}
+
+export function createInitialState(): GameState {
+  return { ...buildLevel(1, 1), status: 'menu', log: [] };
+}
+
+function isWalkable(dungeon: DungeonLevel, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= dungeon.width || y >= dungeon.height) return false;
+  return dungeon.tiles[y][x].type !== 'wall';
+}
+
+function findMonsterAt(entities: Record<string, Entity>, x: number, y: number): Entity | undefined {
+  return Object.values(entities).find((e) => !e.isPlayer && e.health && e.pos.x === x && e.pos.y === y);
+}
+
+function findGroundItemAt(entities: Record<string, Entity>, x: number, y: number): Entity | undefined {
+  return Object.values(entities).find((e) => e.groundItem && e.pos.x === x && e.pos.y === y);
+}
+
+function resolveMonsterTurns(state: GameState): GameState {
+  let entities = state.entities;
+  const log = [...state.log];
+  let rngCounter = state.turns * 97;
+
+  const monsterIds = Object.values(entities)
+    .filter((e) => !e.isPlayer && e.health && e.ai)
+    .map((e) => e.id);
+
+  for (const monsterId of monsterIds) {
+    const monster = entities[monsterId];
+    if (!monster || !monster.health || monster.health.hp <= 0) continue;
+
+    const player = entities[state.playerId];
+    if (!player.health || player.health.hp <= 0) break;
+
+    const candidates = decideMonsterMove(monster, player, state.dungeon);
+
+    for (const move of candidates) {
+      const targetX = monster.pos.x + move.dx;
+      const targetY = monster.pos.y + move.dy;
+
+      if (targetX === player.pos.x && targetY === player.pos.y) {
+        const rng = new Rng(state.rngState + rngCounter);
+        rngCounter += 1;
+        const damage = calculateDamage(monster, player, rng);
+        log.push(`The ${monster.name} hits you for ${damage} damage.`);
+        entities = {
+          ...entities,
+          [player.id]: { ...player, health: { ...player.health, hp: player.health.hp - damage } },
+        };
+        break;
+      }
+
+      if (isWalkable(state.dungeon, targetX, targetY) && !findMonsterAt(entities, targetX, targetY)) {
+        entities = { ...entities, [monster.id]: { ...monster, pos: { x: targetX, y: targetY } } };
+        break;
+      }
+    }
+  }
+
+  return { ...state, entities, log };
+}
+
+// Pure state transition only — recording run history and clearing the save
+// are I/O side effects, handled by GameProvider's effect instead. Keeping
+// them out of the reducer matters because React's Strict Mode intentionally
+// invokes reducers twice in development to catch impurities like this.
+function handlePlayerDeath(state: GameState): GameState {
+  return { ...state, status: 'dead', log: [...state.log, 'You have died.'] };
+}
+
+function resolvePlayerMove(state: GameState, direction: Direction): GameState {
+  let entities = state.entities;
+  const log = [...state.log];
+  const player = entities[state.playerId];
+  const targetX = player.pos.x + direction.dx;
+  const targetY = player.pos.y + direction.dy;
+
+  const monster = findMonsterAt(entities, targetX, targetY);
+
+  if (monster) {
+    const rng = new Rng(state.rngState + state.turns * 97 + 50);
+    const damage = calculateDamage(player, monster, rng);
+    log.push(`You hit the ${monster.name} for ${damage} damage.`);
+    const remainingHp = monster.health!.hp - damage;
+
+    if (remainingHp <= 0) {
+      log.push(`The ${monster.name} dies.`);
+      const { entity: leveledPlayer, levelsGained } = grantXp(player, monster.xpValue ?? 0);
+      if (levelsGained > 0) log.push(`You reach level ${leveledPlayer.level!.level}!`);
+      const rest = { ...entities };
+      delete rest[monster.id];
+      entities = { ...rest, [player.id]: leveledPlayer };
+    } else {
+      entities = {
+        ...entities,
+        [monster.id]: { ...monster, health: { ...monster.health!, hp: remainingHp } },
+      };
+    }
+  } else if (isWalkable(state.dungeon, targetX, targetY)) {
+    let movedPlayer: Entity = { ...player, pos: { x: targetX, y: targetY } };
+    const groundItem = findGroundItemAt(entities, targetX, targetY);
+    entities = { ...entities, [player.id]: movedPlayer };
+
+    if (groundItem?.groundItem) {
+      log.push(`You pick up a ${groundItem.groundItem.name}.`);
+      movedPlayer = { ...movedPlayer, inventory: [...(movedPlayer.inventory ?? []), groundItem.groundItem] };
+      const rest = { ...entities };
+      delete rest[groundItem.id];
+      entities = { ...rest, [player.id]: movedPlayer };
+    }
+  }
+
+  let nextState: GameState = { ...state, entities, log, turns: state.turns + 1 };
+  nextState = resolveMonsterTurns(nextState);
+
+  const currentPlayer = nextState.entities[nextState.playerId];
+  if (currentPlayer.health && currentPlayer.health.hp <= 0) {
+    return handlePlayerDeath(nextState);
+  }
+
+  const visibility = computeVisibility(nextState.dungeon, currentPlayer.pos, VIEW_RADIUS, nextState.visibility);
+  return { ...nextState, visibility };
+}
+
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  switch (action.type) {
+    case 'NEW_GAME':
+      return buildLevel(action.seed, 1);
+
+    case 'LOAD_STATE':
+      return action.state;
+
+    case 'RETURN_TO_MENU':
+      return createInitialState();
+
+    case 'MOVE_PLAYER':
+      if (state.status !== 'playing') return state;
+      return resolvePlayerMove(state, action.direction);
+
+    case 'USE_ITEM':
+      if (state.status !== 'playing') return state;
+      return consumeItem(state, action.itemId);
+
+    case 'EQUIP_ITEM':
+      if (state.status !== 'playing') return state;
+      return equipItem(state, action.itemId);
+
+    case 'DESCEND': {
+      if (state.status !== 'playing') return state;
+      const player = state.entities[state.playerId];
+      if (state.dungeon.tiles[player.pos.y][player.pos.x].type !== 'stairsDown') return state;
+      return buildLevel(state.seed, state.depth + 1, player);
+    }
+
+    default:
+      return state;
+  }
+}

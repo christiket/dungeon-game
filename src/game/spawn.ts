@@ -1,0 +1,91 @@
+import type { DungeonLevel, Entity, Position } from './types';
+import type { Rng } from './rng';
+import { createId } from './id';
+import { ITEM_TEMPLATES, instantiateItem } from './items';
+
+interface MonsterTemplate {
+  name: string;
+  glyph: string;
+  color: string;
+  hp: number;
+  attack: number;
+  defense: number;
+  sightRadius: number;
+  xpValue: number;
+}
+
+const MONSTER_TEMPLATES: MonsterTemplate[] = [
+  { name: 'Goblin', glyph: 'g', color: '#8fbf60', hp: 8, attack: 3, defense: 1, sightRadius: 6, xpValue: 10 },
+  { name: 'Orc', glyph: 'o', color: '#c25b3f', hp: 14, attack: 5, defense: 2, sightRadius: 6, xpValue: 20 },
+];
+
+function randomFloorTile(dungeon: DungeonLevel, rng: Rng, occupied: Set<string>): Position {
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const room = rng.pick(dungeon.rooms);
+    const x = rng.nextInt(room.x, room.x + room.w - 1);
+    const y = rng.nextInt(room.y, room.y + room.h - 1);
+    const key = `${x},${y}`;
+    if (!occupied.has(key) && dungeon.tiles[y][x].type === 'floor') {
+      return { x, y };
+    }
+  }
+  return { ...dungeon.playerStart };
+}
+
+export function spawnMonsters(
+  dungeon: DungeonLevel,
+  rng: Rng,
+  depth: number,
+  occupied: Set<string>,
+): Entity[] {
+  const count = Math.min(2 + depth, 10);
+  const entities: Entity[] = [];
+  const scale = 1 + depth * 0.15;
+
+  for (let i = 0; i < count; i++) {
+    const templateIndex = rng.nextInt(0, Math.min(MONSTER_TEMPLATES.length - 1, Math.floor(depth / 2)));
+    const template = MONSTER_TEMPLATES[templateIndex];
+    const pos = randomFloorTile(dungeon, rng, occupied);
+    occupied.add(`${pos.x},${pos.y}`);
+
+    entities.push({
+      id: createId('monster'),
+      pos,
+      glyph: template.glyph,
+      color: template.color,
+      name: template.name,
+      health: { hp: Math.round(template.hp * scale), maxHp: Math.round(template.hp * scale) },
+      combat: { attack: Math.round(template.attack * scale), defense: Math.round(template.defense * scale) },
+      ai: { behavior: 'idle', sightRadius: template.sightRadius },
+      xpValue: Math.round(template.xpValue * scale),
+    });
+  }
+
+  return entities;
+}
+
+export function spawnItems(
+  dungeon: DungeonLevel,
+  rng: Rng,
+  occupied: Set<string>,
+): Entity[] {
+  const count = rng.nextInt(2, 4);
+  const entities: Entity[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const item = instantiateItem(rng.pick(ITEM_TEMPLATES));
+    const pos = randomFloorTile(dungeon, rng, occupied);
+    occupied.add(`${pos.x},${pos.y}`);
+
+    entities.push({
+      id: createId('grounditem'),
+      pos,
+      glyph: item.glyph,
+      color: item.color,
+      name: item.name,
+      groundItem: item,
+    });
+  }
+
+  return entities;
+}

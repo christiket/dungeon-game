@@ -1,0 +1,116 @@
+export type EntityId = string;
+
+export type TileType = 'wall' | 'floor' | 'stairsDown';
+
+export interface Tile {
+  type: TileType;
+}
+
+export type Visibility = 'unseen' | 'remembered' | 'visible';
+
+export interface Room {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export interface DungeonLevel {
+  width: number;
+  height: number;
+  tiles: Tile[][];
+  rooms: Room[];
+  playerStart: Position;
+  stairsDown: Position;
+}
+
+export interface HealthComponent {
+  hp: number;
+  maxHp: number;
+}
+
+export interface CombatComponent {
+  attack: number;
+  defense: number;
+}
+
+export type AiBehavior = 'idle' | 'chasing';
+
+export interface AiComponent {
+  behavior: AiBehavior;
+  sightRadius: number;
+}
+
+export type ItemKind = 'weapon' | 'armor' | 'potion' | 'scroll';
+
+export interface ItemEffect {
+  kind: 'heal' | 'damageBoost' | 'defenseBoost';
+  amount: number;
+}
+
+export interface Item {
+  id: EntityId;
+  name: string;
+  glyph: string;
+  color: string;
+  kind: ItemKind;
+  effect?: ItemEffect;
+  attackBonus?: number;
+  defenseBonus?: number;
+}
+
+export interface LevelComponent {
+  level: number;
+  xp: number;
+  xpToNext: number;
+}
+
+export interface Equipment {
+  weapon?: Item;
+  armor?: Item;
+}
+
+export interface Entity {
+  id: EntityId;
+  pos: Position;
+  glyph: string;
+  color: string;
+  name: string;
+  isPlayer?: boolean;
+  health?: HealthComponent;
+  combat?: CombatComponent;
+  ai?: AiComponent;
+  inventory?: Item[];
+  equipment?: Equipment;
+  level?: LevelComponent;
+  xpValue?: number;
+  groundItem?: Item;
+}
+
+export type GameStatus = 'menu' | 'playing' | 'dead';
+
+export interface RunHistoryEntry {
+  seed: number;
+  depthReached: number;
+  turnsTaken: number;
+  causeOfDeath: string;
+  date: string;
+}
+
+export interface GameState {
+  status: GameStatus;
+  seed: number;
+  rngState: number;
+  depth: number;
+  turns: number;
+  dungeon: DungeonLevel;
+  visibility: Visibility[][];
+  entities: Record<EntityId, Entity>;
+  playerId: EntityId;
+  log: string[];
+}

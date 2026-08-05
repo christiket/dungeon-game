@@ -1,0 +1,113 @@
+#root {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+  color: #e6e6f0;
+}
+
+h1,
+h2 {
+  margin-top: 0;
+}
+
+button {
+  font: inherit;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid #4a4a5e;
+  background: #21212e;
+  color: #e6e6f0;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: #7fb0e0;
+}
+
+.game-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 220px;
+  background: #16161f;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.sidebar h2 {
+  font-size: 1rem;
+  border-bottom: 1px solid #33334a;
+  padding-bottom: 4px;
+}
+
+.message-log ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inventory-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inventory-panel button {
+  padding: 2px 8px;
+  font-size: 0.8rem;
+}
+
+.equipment {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: #a0a0b8;
+}
+
+.menu-screen,
+.game-over-screen,
+.history-screen {
+  max-width: 480px;
+  margin: 60px auto;
+  text-align: center;
+}
+
+.menu-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.controls-help {
+  font-size: 0.85rem;
+  color: #a0a0b8;
+}
+
+.history-screen table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.history-screen th,
+.history-screen td {
+  border-bottom: 1px solid #33334a;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  text-align: left;
+}

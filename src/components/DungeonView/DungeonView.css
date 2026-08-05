@@ -1,0 +1,31 @@
+.dungeon-view {
+  display: grid;
+  font-family: 'Courier New', Consolas, monospace;
+  line-height: 1;
+  background: #0b0b12;
+  padding: 12px;
+  border-radius: 6px;
+  user-select: none;
+  width: max-content;
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1ch;
+  height: 1.2em;
+  color: #d7d7e0;
+}
+
+.tile-unseen {
+  color: transparent;
+}
+
+.tile-remembered {
+  color: #45455a;
+}
+
+.tile-visible {
+  color: #d7d7e0;
+}

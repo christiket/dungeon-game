@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { GameProvider, useGameState } from './context/GameContext';
+import { useKeyboardInput } from './hooks/useKeyboardInput';
+import { DungeonView } from './components/DungeonView/DungeonView';
+import { StatsPanel } from './components/HUD/StatsPanel';
+import { MessageLog } from './components/HUD/MessageLog';
+import { InventoryPanel } from './components/HUD/InventoryPanel';
+import { MainMenuScreen } from './components/screens/MainMenuScreen';
+import { GameOverScreen } from './components/screens/GameOverScreen';
+import { HistoryScreen } from './components/screens/HistoryScreen';
+import './App.css';
+
+function GameScreen() {
+  const state = useGameState();
+  const [showHistory, setShowHistory] = useState(false);
+
+  useKeyboardInput();
+
+  if (state.status !== 'playing' && showHistory) {
+    return <HistoryScreen onBack={() => setShowHistory(false)} />;
+  }
+
+  if (state.status === 'menu') {
+    return <MainMenuScreen onShowHistory={() => setShowHistory(true)} />;
+  }
+
+  if (state.status === 'dead') {
+    return <GameOverScreen />;
+  }
+
+  return (
+    <div className="game-layout">
+      <DungeonView />
+      <aside className="sidebar">
+        <StatsPanel />
+        <InventoryPanel />
+        <MessageLog />
+      </aside>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <GameProvider>
+      <GameScreen />
+    </GameProvider>
+  );
+}
+
+export default App;
