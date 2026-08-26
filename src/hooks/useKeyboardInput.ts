@@ -20,7 +20,7 @@ export function useKeyboardInput(): void {
     function handleKeyDown(event: KeyboardEvent) {
       if (state.status !== 'playing') return;
 
-      const direction = DIRECTIONS[event.key];
+      const direction = DIRECTIONS[event.key] ?? DIRECTIONS[event.key.toLowerCase()];
       if (direction) {
         event.preventDefault();
         dispatch({ type: 'MOVE_PLAYER', direction });

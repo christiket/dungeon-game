@@ -15,7 +15,9 @@ export function MainMenuScreen({ onShowHistory }: MainMenuScreenProps) {
   return (
     <div className="menu-screen">
       <h1>Descent</h1>
-      <p>A procedurally generated dungeon crawl. Every run is permadeath.</p>
+      <p>
+        A procedurally generated dungeon crawl. Six levels down, each its own mood. Every run is permadeath.
+      </p>
       <div className="menu-buttons">
         <button onClick={startNewGame}>New Game</button>
         <button onClick={onShowHistory}>Run History</button>

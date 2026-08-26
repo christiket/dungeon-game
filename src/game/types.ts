@@ -75,6 +75,9 @@ export interface Equipment {
   armor?: Item;
 }
 
+export type Facing = 'down' | 'up' | 'left' | 'right';
+export type PlayerAction = 'idle' | 'walk' | 'attack' | 'dead';
+
 export interface Entity {
   id: EntityId;
   pos: Position;
@@ -90,9 +93,15 @@ export interface Entity {
   level?: LevelComponent;
   xpValue?: number;
   groundItem?: Item;
+  // Player-only animation state (rendering concern, kept in reducer state
+  // rather than component state so it survives re-renders/remounts and
+  // stays the single source of truth for what the sprite should show).
+  facing?: Facing;
+  action?: PlayerAction;
+  animKey?: number;
 }
 
-export type GameStatus = 'menu' | 'playing' | 'dead';
+export type GameStatus = 'menu' | 'playing' | 'dead' | 'won';
 
 export interface RunHistoryEntry {
   seed: number;

@@ -1,5 +1,6 @@
 import { useGameState } from '../../context/GameContext';
 import { getAttack, getDefense } from '../../game/combat';
+import { getTierName, MAX_DEPTH } from '../../game/depthTier';
 
 export function StatsPanel() {
   const state = useGameState();
@@ -12,7 +13,9 @@ export function StatsPanel() {
       <div>Level: {player.level?.level} (XP {player.level?.xp}/{player.level?.xpToNext})</div>
       <div>Attack: {getAttack(player)}</div>
       <div>Defense: {getDefense(player)}</div>
-      <div>Depth: {state.depth}</div>
+      <div>
+        Depth: {state.depth} / {MAX_DEPTH} — {getTierName(state.depth)}
+      </div>
       <div>Turns: {state.turns}</div>
     </div>
   );

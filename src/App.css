@@ -1,5 +1,5 @@
 #root {
-  max-width: 1100px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: 24px;
   font-family: system-ui, sans-serif;
@@ -78,12 +78,38 @@ button:hover {
   color: #a0a0b8;
 }
 
+.level-select-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.level-select-buttons button {
+  flex: 1;
+  padding: 4px 0;
+  font-size: 0.85rem;
+}
+
+.level-select-buttons button.level-active {
+  background: #3a3a56;
+  border-color: #7fb0e0;
+}
+
+.level-select-name {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: #a0a0b8;
+}
+
 .menu-screen,
 .game-over-screen,
 .history-screen {
   max-width: 480px;
   margin: 60px auto;
   text-align: center;
+}
+
+.game-won-screen h1 {
+  color: #ffd76a;
 }
 
 .menu-buttons {

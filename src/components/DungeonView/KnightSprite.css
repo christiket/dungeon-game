@@ -1,0 +1,65 @@
+/* Three nested layers, deliberately:
+   .knight positions + mirrors the whole sprite as one unit (so a mirrored
+   attack's sword-overflow margin flips to the correct side too).
+   .knight__clip is the actual viewport — exactly one frame wide — that
+   clips the strip. It's wider than the tile only for the attack state,
+   where the frame canvas itself (see knightArt.ts) reserves real margin
+   for the sword rather than peeking into a neighboring frame's art.
+   .knight__strip is the animated horizontal filmstrip background. */
+
+.knight {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.knight.is-mirrored {
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+
+.knight__clip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--frame-w);
+  height: 100%;
+  overflow: hidden;
+}
+
+.knight__strip {
+  width: calc(var(--frame-w) * var(--frames));
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  will-change: transform;
+  animation: knight-step var(--dur) steps(var(--frames)) infinite;
+}
+
+.knight__strip--attack,
+.knight__strip--dead {
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+@keyframes knight-step {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--frame-w) * var(--frames) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knight__strip {
+    animation: none;
+  }
+
+  .knight__strip--attack,
+  .knight__strip--dead {
+    transform: translateX(calc(var(--frame-w) * -1 * (var(--frames) - 1)));
+  }
+}

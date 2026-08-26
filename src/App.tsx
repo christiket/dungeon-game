@@ -5,8 +5,10 @@ import { DungeonView } from './components/DungeonView/DungeonView';
 import { StatsPanel } from './components/HUD/StatsPanel';
 import { MessageLog } from './components/HUD/MessageLog';
 import { InventoryPanel } from './components/HUD/InventoryPanel';
+import { LevelSelect } from './components/HUD/LevelSelect';
 import { MainMenuScreen } from './components/screens/MainMenuScreen';
 import { GameOverScreen } from './components/screens/GameOverScreen';
+import { GameWonScreen } from './components/screens/GameWonScreen';
 import { HistoryScreen } from './components/screens/HistoryScreen';
 import './App.css';
 
@@ -28,11 +30,16 @@ function GameScreen() {
     return <GameOverScreen />;
   }
 
+  if (state.status === 'won') {
+    return <GameWonScreen />;
+  }
+
   return (
     <div className="game-layout">
       <DungeonView />
       <aside className="sidebar">
         <StatsPanel />
+        <LevelSelect />
         <InventoryPanel />
         <MessageLog />
       </aside>

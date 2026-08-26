@@ -2,6 +2,16 @@ import type { DungeonLevel, Entity, Position } from './types';
 import type { Rng } from './rng';
 import { createId } from './id';
 import { ITEM_TEMPLATES, instantiateItem } from './items';
+import { getDepthTier } from './depthTier';
+
+// Difficulty multiplier per level. Level 1 is deliberately soft — it's meant
+// for building up a build, not surviving one — and it climbs sharply by the
+// final level.
+const TIER_BASE_SCALE = [0.85, 1.3, 1.9, 2.4, 2.9, 3.4];
+
+function difficultyScale(depth: number): number {
+  return TIER_BASE_SCALE[getDepthTier(depth)];
+}
 
 interface MonsterTemplate {
   name: string;
@@ -40,7 +50,7 @@ export function spawnMonsters(
 ): Entity[] {
   const count = Math.min(2 + depth, 10);
   const entities: Entity[] = [];
-  const scale = 1 + depth * 0.15;
+  const scale = difficultyScale(depth);
 
   for (let i = 0; i < count; i++) {
     const templateIndex = rng.nextInt(0, Math.min(MONSTER_TEMPLATES.length - 1, Math.floor(depth / 2)));

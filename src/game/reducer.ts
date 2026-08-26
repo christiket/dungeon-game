@@ -1,4 +1,4 @@
-import type { DungeonLevel, Entity, GameState } from './types';
+import type { DungeonLevel, Entity, Facing, GameState } from './types';
 import type { GameAction, Direction } from './actions';
 import { Rng } from './rng';
 import { generateDungeon } from './dungeon/generateBsp';
@@ -8,6 +8,7 @@ import { calculateDamage } from './combat';
 import { decideMonsterMove } from './ai';
 import { grantXp, createLevelComponent } from './leveling';
 import { consumeItem, equipItem } from './items';
+import { MAX_DEPTH } from './depthTier';
 
 const MAP_WIDTH = 50;
 const MAP_HEIGHT = 30;
@@ -26,7 +27,16 @@ function createPlayer(pos: { x: number; y: number }): Entity {
     inventory: [],
     equipment: {},
     level: createLevelComponent(),
+    facing: 'down',
+    action: 'idle',
+    animKey: 0,
   };
+}
+
+function directionToFacing(direction: Direction): Facing {
+  if (direction.dx > 0) return 'right';
+  if (direction.dx < 0) return 'left';
+  return direction.dy > 0 ? 'down' : 'up';
 }
 
 // Builds a brand-new floor. When descending, `carryOverPlayer` preserves the
@@ -128,18 +138,39 @@ function resolveMonsterTurns(state: GameState): GameState {
   return { ...state, entities, log };
 }
 
+// Marks the player dead but deliberately does NOT flip `status` yet — the
+// game screen swaps to GameOverScreen the instant status is 'dead' with no
+// transitional frame, so status changes only once the collapse animation
+// has had time to play (see FINALIZE_DEATH, dispatched by a timer in
+// KnightSprite). This function only sets the animation state and blocks
+// further input (via the isDying check below); it's still pure — no I/O.
+function markPlayerDead(state: GameState): GameState {
+  const player = state.entities[state.playerId];
+  const deadPlayer: Entity = { ...player, action: 'dead', animKey: (player.animKey ?? 0) + 1 };
+  return {
+    ...state,
+    entities: { ...state.entities, [player.id]: deadPlayer },
+    log: [...state.log, 'You have died.'],
+  };
+}
+
 // Pure state transition only — recording run history and clearing the save
 // are I/O side effects, handled by GameProvider's effect instead. Keeping
 // them out of the reducer matters because React's Strict Mode intentionally
 // invokes reducers twice in development to catch impurities like this.
-function handlePlayerDeath(state: GameState): GameState {
-  return { ...state, status: 'dead', log: [...state.log, 'You have died.'] };
+function finalizeDeath(state: GameState): GameState {
+  return { ...state, status: 'dead' };
+}
+
+function isDying(state: GameState): boolean {
+  return state.entities[state.playerId]?.action === 'dead';
 }
 
 function resolvePlayerMove(state: GameState, direction: Direction): GameState {
   let entities = state.entities;
   const log = [...state.log];
   const player = entities[state.playerId];
+  const facing = directionToFacing(direction);
   const targetX = player.pos.x + direction.dx;
   const targetY = player.pos.y + direction.dy;
 
@@ -150,10 +181,11 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     const damage = calculateDamage(player, monster, rng);
     log.push(`You hit the ${monster.name} for ${damage} damage.`);
     const remainingHp = monster.health!.hp - damage;
+    const attackingPlayer: Entity = { ...player, facing, action: 'attack', animKey: (player.animKey ?? 0) + 1 };
 
     if (remainingHp <= 0) {
       log.push(`The ${monster.name} dies.`);
-      const { entity: leveledPlayer, levelsGained } = grantXp(player, monster.xpValue ?? 0);
+      const { entity: leveledPlayer, levelsGained } = grantXp(attackingPlayer, monster.xpValue ?? 0);
       if (levelsGained > 0) log.push(`You reach level ${leveledPlayer.level!.level}!`);
       const rest = { ...entities };
       delete rest[monster.id];
@@ -161,11 +193,12 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     } else {
       entities = {
         ...entities,
+        [player.id]: attackingPlayer,
         [monster.id]: { ...monster, health: { ...monster.health!, hp: remainingHp } },
       };
     }
   } else if (isWalkable(state.dungeon, targetX, targetY)) {
-    let movedPlayer: Entity = { ...player, pos: { x: targetX, y: targetY } };
+    let movedPlayer: Entity = { ...player, pos: { x: targetX, y: targetY }, facing, action: 'walk' };
     const groundItem = findGroundItemAt(entities, targetX, targetY);
     entities = { ...entities, [player.id]: movedPlayer };
 
@@ -176,6 +209,9 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
       delete rest[groundItem.id];
       entities = { ...rest, [player.id]: movedPlayer };
     }
+  } else {
+    // Blocked — e.g. bumping a wall. Still turn to face that direction.
+    entities = { ...entities, [player.id]: { ...player, facing } };
   }
 
   let nextState: GameState = { ...state, entities, log, turns: state.turns + 1 };
@@ -183,11 +219,17 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
 
   const currentPlayer = nextState.entities[nextState.playerId];
   if (currentPlayer.health && currentPlayer.health.hp <= 0) {
-    return handlePlayerDeath(nextState);
+    return markPlayerDead(nextState);
   }
 
   const visibility = computeVisibility(nextState.dungeon, currentPlayer.pos, VIEW_RADIUS, nextState.visibility);
   return { ...nextState, visibility };
+}
+
+// Pure state transition only, mirroring handlePlayerDeath — the effectful
+// bits (clearing the save, recording history) live in GameProvider's effect.
+function handleVictory(state: GameState): GameState {
+  return { ...state, status: 'won', log: [...state.log, 'You escape the dungeon at last.'] };
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -202,22 +244,51 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return createInitialState();
 
     case 'MOVE_PLAYER':
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing' || isDying(state)) return state;
       return resolvePlayerMove(state, action.direction);
 
-    case 'USE_ITEM':
+    // Fired from a timer once a walk/attack animation has had time to play
+    // out. Only settles a transient state back to idle — 'dead' is terminal
+    // and must never be overwritten by a stale timer.
+    case 'PLAYER_SETTLE': {
       if (state.status !== 'playing') return state;
+      const player = state.entities[state.playerId];
+      if (player.action !== 'walk' && player.action !== 'attack') return state;
+      return { ...state, entities: { ...state.entities, [player.id]: { ...player, action: 'idle' } } };
+    }
+
+    // Fired from a timer once the collapse animation has had time to play —
+    // only then does the screen actually swap to GameOverScreen.
+    case 'FINALIZE_DEATH':
+      if (state.status !== 'playing' || !isDying(state)) return state;
+      return finalizeDeath(state);
+
+    case 'USE_ITEM':
+      if (state.status !== 'playing' || isDying(state)) return state;
       return consumeItem(state, action.itemId);
 
     case 'EQUIP_ITEM':
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing' || isDying(state)) return state;
       return equipItem(state, action.itemId);
 
     case 'DESCEND': {
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing' || isDying(state)) return state;
       const player = state.entities[state.playerId];
       if (state.dungeon.tiles[player.pos.y][player.pos.x].type !== 'stairsDown') return state;
+      if (state.depth >= MAX_DEPTH) return handleVictory(state);
       return buildLevel(state.seed, state.depth + 1, player);
+    }
+
+    // Free travel between levels, so any level's mood can be revisited
+    // without replaying the run from scratch. Regenerates that level's
+    // layout/monsters/items but carries the player's stats and inventory
+    // over, same as a normal descent.
+    case 'JUMP_TO_LEVEL': {
+      if (state.status !== 'playing' || isDying(state)) return state;
+      const depth = Math.max(1, Math.min(MAX_DEPTH, Math.round(action.depth)));
+      if (depth === state.depth) return state;
+      const player = state.entities[state.playerId];
+      return buildLevel(state.seed, depth, player);
     }
 
     default:

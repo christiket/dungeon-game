@@ -1,0 +1,48 @@
+.skull-prop {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8));
+}
+
+.skull-dim {
+  opacity: 0.45;
+  filter: saturate(0.4) brightness(0.6);
+}
+
+.skull-glow {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  z-index: -1;
+  animation: skull-glow-pulse 2.4s ease-in-out infinite;
+}
+
+.skull-eyes-glow {
+  animation: skull-eye-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skull-glow-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.9;
+  }
+}
+
+@keyframes skull-eye-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}

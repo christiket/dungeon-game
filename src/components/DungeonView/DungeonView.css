@@ -1,31 +1,164 @@
 .dungeon-view {
-  display: grid;
-  font-family: 'Courier New', Consolas, monospace;
-  line-height: 1;
-  background: #0b0b12;
+  --vignette-tint: 255, 170, 90;
+  --vignette-tint-alpha: 0.04;
+  --vignette-edge-alpha: 0.45;
+  position: relative;
+  background: #0a0a10;
   padding: 12px;
   border-radius: 6px;
   user-select: none;
   width: max-content;
+  overflow: hidden;
+}
+
+/* Each tier tints the vignette toward its own identity rather than just
+   getting darker — edge-alpha stays in a narrow band so readability holds
+   from the first floor to the last. */
+
+/* Tier 0, Outer Halls: warm, ordinary torchlight. */
+.dungeon-tier-0 {
+  --vignette-tint: 255, 190, 120;
+  --vignette-tint-alpha: 0.07;
+  --vignette-edge-alpha: 0.4;
+}
+
+/* Tier 1, The Hollow: sickly green, nature creeping in. */
+.dungeon-tier-1 {
+  --vignette-tint: 130, 200, 110;
+  --vignette-tint-alpha: 0.06;
+  --vignette-edge-alpha: 0.42;
+}
+
+/* Tier 2, The Nave: soft warm candlelight, gentler than the tiers around it. */
+.dungeon-tier-2 {
+  --vignette-tint: 210, 180, 120;
+  --vignette-tint-alpha: 0.08;
+  --vignette-edge-alpha: 0.36;
+}
+
+/* Tier 3, The Coil: colorless, stark black-and-white. */
+.dungeon-tier-3 {
+  --vignette-tint: 210, 210, 220;
+  --vignette-tint-alpha: 0.05;
+  --vignette-edge-alpha: 0.46;
+}
+
+/* Tier 4, The Abyss: deep violet base with warm torchlight cutting through it.
+   Edge-alpha is lower than before — the per-tile light falloff below now
+   does most of the darkening work, so the container vignette just needs to
+   soften the transition into the unseen dark, not crush it further. */
+.dungeon-tier-4 {
+  --vignette-tint: 170, 110, 200;
+  --vignette-tint-alpha: 0.05;
+  --vignette-edge-alpha: 0.4;
+}
+
+/* Tier 5, The Forsaken Keep: warm and muted — the tileset's own art and the
+   per-tile light falloff carry the mood here, so the vignette just needs a
+   light touch rather than a strong color wash. */
+.dungeon-tier-5 {
+  --vignette-tint: 200, 170, 130;
+  --vignette-tint-alpha: 0.05;
+  --vignette-edge-alpha: 0.42;
+}
+
+.dungeon-grid {
+  position: relative;
+  display: grid;
+}
+
+.decor-layer,
+.entity-layer {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  pointer-events: none;
+}
+
+.entity-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Oblique wall tiles keep their normal grid width but are taller than
+   TILE_PX and bottom-aligned within their own grid row, so the extra
+   height overflows upward into the row above — reading as a standing wall
+   face instead of a flat top-down square. Rows painted later in the grid
+   (further down/forward) naturally draw over whatever's in the row above
+   where they overlap, which is what gives correct back-to-front layering
+   without any explicit z-index/sorting. */
+.tile-wall-tall {
+  align-self: end;
+}
+
+.dungeon-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    radial-gradient(
+      circle at var(--vignette-x, 50%) var(--vignette-y, 50%),
+      rgba(var(--vignette-tint), var(--vignette-tint-alpha)),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at var(--vignette-x, 50%) var(--vignette-y, 50%),
+      transparent 35%,
+      rgba(0, 0, 0, var(--vignette-edge-alpha)) 100%
+    );
 }
 
 .tile {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 1ch;
-  height: 1.2em;
-  color: #d7d7e0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
 }
 
 .tile-unseen {
-  color: transparent;
+  background-color: #05050a;
 }
 
 .tile-remembered {
-  color: #45455a;
+  filter: brightness(0.5) saturate(0.55);
 }
 
-.tile-visible {
+.tile-shadow-overlay,
+.tile-glow-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tile-glow-overlay {
+  mix-blend-mode: screen;
+}
+
+/* Ambient occlusion: where a wall tile has floor directly below it, darken
+   the seam so the wall reads as sitting on top of the floor rather than
+   floating flush against it. */
+.tile-edge-shadow::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 35%;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+
+.tile-glyph {
+  position: relative;
+  font-family: 'Courier New', Consolas, monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
   color: #d7d7e0;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.6);
 }

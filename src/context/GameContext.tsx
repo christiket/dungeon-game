@@ -17,28 +17,28 @@ function initState(): GameState {
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(gameReducer, undefined, initState);
 
-  // Guards against recording the same death twice. Needed because the
+  // Guards against recording the same run outcome twice. Needed because the
   // reducer itself must stay pure (React Strict Mode double-invokes it in
   // development, which would otherwise double-write history); a ref persists
-  // across that double-invocation so this still only fires once per death.
-  const recordedDeathRef = useRef(false);
+  // across that double-invocation so this still only fires once per run.
+  const recordedEndRef = useRef(false);
 
   useEffect(() => {
     if (state.status === 'playing') {
       saveGame(state);
-      recordedDeathRef.current = false;
+      recordedEndRef.current = false;
     } else if (state.status === 'menu') {
       clearSavedGame();
-      recordedDeathRef.current = false;
-    } else if (state.status === 'dead') {
+      recordedEndRef.current = false;
+    } else if (state.status === 'dead' || state.status === 'won') {
       clearSavedGame();
-      if (!recordedDeathRef.current) {
-        recordedDeathRef.current = true;
+      if (!recordedEndRef.current) {
+        recordedEndRef.current = true;
         saveRunToHistory({
           seed: state.seed,
           depthReached: state.depth,
           turnsTaken: state.turns,
-          causeOfDeath: 'Slain in the dungeon',
+          causeOfDeath: state.status === 'won' ? 'Escaped the dungeon' : 'Slain in the dungeon',
           date: new Date().toISOString(),
         });
       }
