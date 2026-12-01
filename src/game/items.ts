@@ -88,6 +88,50 @@ export function addItemToPlayer(player: Entity, item: Item): PickupResult {
   return { player: { ...player, inventory: [...inventory, item] }, text: `+ ${item.name}`, tone: 'new' };
 }
 
+// Folds `dup` (and everything already fused into it) into `base`.
+function fuseAll(base: Item, dup: Item): Item {
+  let result = base;
+  for (let n = 0; n < (dup.fuseLevel ?? 0) + 1; n++) result = fuse(result);
+  return result;
+}
+
+// Collapses any duplicates already sitting in the bag — from old saves, or
+// from swapping equipped gear back into a bag that holds another copy.
+// Gear folds into the equipped copy when there is one, otherwise into the
+// first copy in the bag; consumables sum their counts. Returns the same
+// object when there's nothing to merge.
+export function mergeDuplicates(player: Entity): Entity {
+  const inventory = player.inventory;
+  if (!inventory || inventory.length === 0) return player;
+
+  let equipment = player.equipment;
+  const merged: Item[] = [];
+  let changed = false;
+
+  for (const item of inventory) {
+    if (isGear(item)) {
+      const slot = item.kind === 'weapon' ? 'weapon' : 'armor';
+      const equipped = equipment?.[slot];
+      if (equipped?.name === item.name) {
+        equipment = { ...equipment, [slot]: fuseAll(equipped, item) };
+        changed = true;
+        continue;
+      }
+    }
+    const index = merged.findIndex((m) => m.name === item.name);
+    if (index < 0) {
+      merged.push(item);
+      continue;
+    }
+    changed = true;
+    merged[index] = isGear(item)
+      ? fuseAll(merged[index], item)
+      : { ...merged[index], count: stackCount(merged[index]) + stackCount(item) };
+  }
+
+  return changed ? { ...player, inventory: merged, equipment } : player;
+}
+
 function applyItemEffect(state: GameState, item: Item, targetId: string): GameState {
   const target = state.entities[targetId];
   if (!target || !item.effect) return state;

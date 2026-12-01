@@ -7,7 +7,7 @@ import { spawnMonsters, spawnItems } from './spawn';
 import { calculateDamage } from './combat';
 import { decideMonsterMove } from './ai';
 import { grantXp, createLevelComponent } from './leveling';
-import { ITEM_TEMPLATES, addItemToPlayer, consumeItem, equipItem, instantiateItem } from './items';
+import { ITEM_TEMPLATES, addItemToPlayer, consumeItem, equipItem, instantiateItem, mergeDuplicates } from './items';
 import { MAX_DEPTH } from './depthTier';
 
 const MAP_WIDTH = 50;
@@ -269,7 +269,20 @@ function handleVictory(state: GameState): GameState {
   return { ...state, status: 'won', log: [...state.log, 'You escape the dungeon at last.'] };
 }
 
+// Every state that comes out of the reducer has its bag tidied: no two slots
+// hold the same item (see mergeDuplicates).
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  return normalizeItems(reduce(state, action));
+}
+
+export function normalizeItems(state: GameState): GameState {
+  const player = state.entities?.[state.playerId];
+  if (!player) return state;
+  const tidy = mergeDuplicates(player);
+  return tidy === player ? state : { ...state, entities: { ...state.entities, [player.id]: tidy } };
+}
+
+function reduce(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'NEW_GAME':
       return buildLevel(action.seed, 1);

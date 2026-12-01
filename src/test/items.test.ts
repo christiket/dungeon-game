@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FUSE_STEP, ITEM_TEMPLATES, addItemToPlayer, consumeItem, displayName, instantiateItem } from '../game/items';
+import { FUSE_STEP, ITEM_TEMPLATES, addItemToPlayer, mergeDuplicates, consumeItem, displayName, instantiateItem } from '../game/items';
 import { getAttack, getDefense } from '../game/combat';
 import { gameReducer, MONSTER_DROP_CHANCE } from '../game/reducer';
 import { ITEM_SPAWN_MULTIPLIER } from '../game/spawn';
@@ -79,6 +79,43 @@ describe('fusing gear', () => {
     expect(p.equipment!.weapon!.fuseLevel).toBe(2);
     expect(getAttack(p)).toBe(atk + 2 * FUSE_STEP.weapon);
     expect(getDefense(p)).toBe(def + FUSE_STEP.armor);
+  });
+});
+
+describe('merging duplicates already in the bag', () => {
+  it('folds four loose swords into the equipped sword', () => {
+    const p = player({
+      equipment: { weapon: make('Iron Sword') },
+      inventory: [make('Healing Potion'), make('Iron Sword'), make('Iron Sword'), make('Iron Sword'), make('Iron Sword')],
+    });
+    const atk = getAttack(p);
+    const merged = mergeDuplicates(p);
+    expect(merged.inventory!.map((i) => i.name)).toEqual(['Healing Potion']);
+    expect(merged.equipment!.weapon!.fuseLevel).toBe(4);
+    expect(getAttack(merged)).toBe(atk + 4 * FUSE_STEP.weapon);
+  });
+
+  it('fuses loose swords together when none is equipped, keeping their levels', () => {
+    const plus2 = { ...make('Iron Sword'), fuseLevel: 2 };
+    const merged = mergeDuplicates(player({ inventory: [make('Iron Sword'), plus2] }));
+    expect(merged.inventory).toHaveLength(1);
+    expect(merged.inventory![0].fuseLevel).toBe(3);
+  });
+
+  it('sums duplicate potions and leaves a clean bag untouched', () => {
+    const merged = mergeDuplicates(player({ inventory: [make('Healing Potion'), { ...make('Healing Potion'), count: 2 }] }));
+    expect(merged.inventory).toHaveLength(1);
+    expect(merged.inventory![0].count).toBe(3);
+    const clean = player({ inventory: [make('Healing Potion'), make('Iron Sword')] });
+    expect(mergeDuplicates(clean)).toBe(clean);
+  });
+
+  it('merges a save with duplicates as soon as it is loaded', () => {
+    const base = gameReducer({} as GameState, { type: 'NEW_GAME', seed: 3 });
+    const pl = base.entities[base.playerId];
+    const dirty = { ...base, entities: { ...base.entities, [pl.id]: { ...pl, inventory: [make('Iron Sword'), make('Iron Sword')] } } };
+    const loaded = gameReducer(base, { type: 'LOAD_STATE', state: dirty });
+    expect(loaded.entities[pl.id].inventory).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useEffect, useRef, type ReactNode, type Dispatch } from 'react';
-import { gameReducer, createInitialState } from '../game/reducer';
+import { gameReducer, createInitialState, normalizeItems } from '../game/reducer';
 import type { GameState } from '../game/types';
 import type { GameAction } from '../game/actions';
 import { loadGame, saveGame, clearSavedGame, saveRunToHistory } from '../game/persistence';
@@ -11,7 +11,8 @@ const GameStateContext = createContext<GameState | null>(null);
 const GameDispatchContext = createContext<Dispatch<GameAction> | null>(null);
 
 function initState(): GameState {
-  return loadGame() ?? createInitialState();
+  const saved = loadGame();
+  return saved ? normalizeItems(saved) : createInitialState();
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
