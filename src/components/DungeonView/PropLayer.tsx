@@ -24,6 +24,27 @@ export function PropLayer({
   playerPos,
   lights,
 }: PropLayerProps) {
+  // Pond tiles show a shore only on sides that don't continue as water.
+  // (Magma fissures join the same way.)
+  const fluidKeys = (kind: string) => new Set(props.filter((p) => p.kind === kind).map((p) => `${p.x},${p.y}`));
+  const fluids: Record<string, Set<string>> = { pool: fluidKeys('pool'), lava: fluidKeys('lava') };
+  const poolMask = (p: Prop) => {
+    const same = fluids[p.kind];
+    return (
+      (same.has(`${p.x},${p.y - 1}`) ? 1 : 0) |
+      (same.has(`${p.x + 1},${p.y}`) ? 2 : 0) |
+      (same.has(`${p.x},${p.y + 1}`) ? 4 : 0) |
+      (same.has(`${p.x - 1},${p.y}`) ? 8 : 0)
+    );
+  };
+  // Pews in a row join into one long bench.
+  // (Feast tables too.)
+  const rowKeys = (kind: string) => new Set(props.filter((p) => p.kind === kind).map((p) => `${p.x},${p.y}`));
+  const rows: Record<string, Set<string>> = { pew: rowKeys('pew'), table: rowKeys('table') };
+  const pewMask = (p: Prop) => {
+    const same = rows[p.kind];
+    return (same.has(`${p.x - 1},${p.y}`) ? 1 : 0) | (same.has(`${p.x + 1},${p.y}`) ? 2 : 0);
+  };
   const ordered = [...props].sort(
     (a, b) => Number(!isDecal(a.kind)) - Number(!isDecal(b.kind)) || a.y - b.y,
   );
@@ -44,7 +65,15 @@ export function PropLayer({
                   10,
               ) / 10
             : 0;
-        return <PropView key={prop.id} prop={prop} shade={shade} />;
+        const shown =
+          prop.kind === 'pool' || prop.kind === 'lava'
+            ? { ...prop, variant: poolMask(prop) }
+            : prop.kind === 'pew'
+              ? { ...prop, variant: pewMask(prop) }
+              : prop.kind === 'table'
+                ? { ...prop, variant: pewMask(prop) | ((prop.x % 3) << 2) }
+                : prop;
+        return <PropView key={prop.id} prop={shown} shade={shade} />;
       })}
     </>
   );

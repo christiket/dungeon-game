@@ -367,6 +367,12 @@
   text-shadow: 0 0 8px rgba(80, 220, 120, 0.8);
 }
 
+.pickup-popup.is-danger {
+  font-size: 13px;
+  color: #ff6a6a;
+  text-shadow: 0 0 10px rgba(255, 60, 60, 0.85);
+}
+
 .pickup-popup.is-stack {
   color: #bfe3ff;
 }

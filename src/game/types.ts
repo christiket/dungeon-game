@@ -38,7 +38,57 @@ export type PropKind =
   | 'flowers'
   | 'rubble'
   | 'bones'
-  | 'crystal';
+  | 'crystal'
+  // The Hollow (floor 2)
+  | 'tree'
+  | 'mushroom'
+  | 'shrooms'
+  | 'pool'
+  | 'reeds'
+  | 'cocoon'
+  | 'web'
+  | 'roots'
+  | 'log'
+  | 'fireflies'
+  // The Nave (floor 3)
+  | 'altar'
+  | 'pew'
+  | 'carpet'
+  | 'candelabra'
+  | 'candles'
+  | 'bookshelf'
+  | 'lectern'
+  | 'papers'
+  | 'sarcophagus'
+  | 'window'
+  | 'lightshaft'
+  // The Coil (floor 4)
+  | 'mirror'
+  | 'thread'
+  | 'knot'
+  | 'monolith'
+  | 'checker'
+  | 'rift'
+  | 'shard'
+  // The Abyss (floor 5)
+  | 'lava'
+  | 'anvil'
+  | 'pact'
+  | 'cage'
+  | 'spire'
+  | 'vent'
+  | 'chains'
+  | 'embers'
+  | 'scorch'
+  // The Forsaken Keep (floor 6)
+  | 'throne'
+  | 'tapestry'
+  | 'rack'
+  | 'armorStand'
+  | 'table'
+  | 'gargoyle'
+  | 'gold'
+  | 'goblet';
 
 export interface Prop {
   id: string;
@@ -49,6 +99,8 @@ export interface Prop {
   variant: number;
   // Interactive props (shrine, fountain, chest) once spent.
   used?: boolean;
+  // Mirrors: where their twin stands.
+  link?: Position;
 }
 
 export interface DungeonLevel {
@@ -165,7 +217,7 @@ export interface PickupEvent {
   key: number;
   pos: Position;
   text: string;
-  tone: 'new' | 'stack' | 'fuse' | 'heal';
+  tone: 'new' | 'stack' | 'fuse' | 'heal' | 'danger';
 }
 
 export interface GameState {

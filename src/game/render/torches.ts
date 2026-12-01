@@ -72,13 +72,39 @@ export function computeTorches(dungeon: DungeonLevel, depth: number): Torch[] {
   return torches;
 }
 
+const KNOT_RED: TorchColor = { id: 'knot', core: '#ffd0d0', mid: '#ff4a4a', outer: '#8a1010', glow: '230,40,40' };
+
 // Light given off by set dressing: shrine braziers burn with blue spirit
-// fire, and a shrine's halo glows gold until it has been used.
+// fire, a shrine's halo glows gold until used, giant mushrooms glow teal or
+// violet, and the heart-tree's fruit glows green until eaten.
 export function propLights(props: Prop[]): Torch[] {
   const lights: Torch[] = [];
   for (const p of props) {
     if (p.kind === 'brazier') lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.frost, seed: p.x * 31 + p.y });
     if (p.kind === 'shrine' && !p.used) lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.candle, seed: p.x * 31 + p.y });
+    // The Hollow's glowing fungus and the heart-tree's fruit.
+    if (p.kind === 'mushroom') {
+      lights.push({ x: p.x, y: p.y, color: p.variant % 2 ? TORCH_COLORS.arcane : TORCH_COLORS.frost, seed: p.x * 31 + p.y });
+    }
+    // The Nave: candelabras, and the altar's candles until it's prayed at.
+    if (p.kind === 'candelabra' || (p.kind === 'altar' && !p.used)) {
+      lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.candle, seed: p.x * 31 + p.y });
+    }
+    // The Coil: white light from monoliths and rifts; the knot burns red.
+    if (p.kind === 'monolith' || p.kind === 'rift') {
+      lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.voidwhite, seed: p.x * 31 + p.y });
+    }
+    if (p.kind === 'knot' && !p.used) lights.push({ x: p.x, y: p.y, color: KNOT_RED, seed: p.x * 31 + p.y });
+    // The Abyss: magma and the forge burn orange; pact, cages and spires violet.
+    if (p.kind === 'lava' || (p.kind === 'anvil' && !p.used)) {
+      lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.blaze, seed: p.x * 31 + p.y });
+    }
+    if (p.kind === 'spire' || ((p.kind === 'pact' || p.kind === 'cage') && !p.used)) {
+      lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.arcane, seed: p.x * 31 + p.y });
+    }
+    // The Keep: the crown glows gold on the throne until taken.
+    if (p.kind === 'throne' && !p.used) lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.candle, seed: p.x * 31 + p.y });
+    if (p.kind === 'tree' && !p.used) lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.venom, seed: p.x * 31 + p.y });
   }
   return lights;
 }

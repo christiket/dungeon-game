@@ -32,6 +32,19 @@ const PROP_MARKERS: Partial<Record<PropKind, string>> = {
   shrine: '#ffd76a',
   fountain: '#5fd8f0',
   chest: '#ff9a3c',
+  tree: '#b8f060',
+  cocoon: '#e8e4d8',
+  altar: '#fff0b0',
+  lectern: '#c8a0ff',
+  sarcophagus: '#d8c8a0',
+  knot: '#ff4a4a',
+  mirror: '#c9c9ff',
+  anvil: '#ffb04a',
+  pact: '#c890ff',
+  cage: '#e0c0ff',
+  throne: '#ffd76a',
+  rack: '#b8c0cc',
+  armorStand: '#b8885a',
 };
 
 // Whole-floor overview: everything you've explored, what you can see right
@@ -111,7 +124,16 @@ export function Minimap() {
     for (const p of dungeon.props ?? []) {
       if (visibility[p.y]?.[p.x] === 'unseen') continue;
       const marker = PROP_MARKERS[p.kind];
-      if (marker) {
+      if (p.kind === 'pool' || p.kind === 'lava') {
+        ctx.fillStyle = p.kind === 'lava' ? '#ff7a2a' : '#2f6a5a';
+        ctx.fillRect(p.x * CELL, p.y * CELL, CELL, CELL);
+      } else if (p.kind === 'thread') {
+        // The red thread shows as a faint trail on the map too.
+        ctx.fillStyle = 'rgba(255, 74, 74, 0.6)';
+        ctx.fillRect(p.x * CELL + 1, p.y * CELL + 1, CELL - 2, CELL - 2);
+      } else if (p.kind === 'cocoon' && p.used) {
+        continue;
+      } else if (marker) {
         ctx.fillStyle = p.used ? COLORS.spent : marker;
         ctx.fillRect(p.x * CELL - 0.5, p.y * CELL - 0.5, CELL + 1, CELL + 1);
       } else if (propBlocks(p.kind)) {

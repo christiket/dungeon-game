@@ -4,11 +4,11 @@ import { Rng } from './rng';
 import { generateDungeon } from './dungeon/generateBsp';
 import { INTERACTIVE, blockingPropAt, blockingPropKeys, generateProps, replaceProp } from './dungeon/props';
 import { computeVisibility, createUnseenGrid } from './fov/bresenham';
-import { spawnMonsters, spawnItems } from './spawn';
+import { spawnAmbusher, spawnMonsters, spawnItems } from './spawn';
 import { calculateDamage } from './combat';
 import { decideMonsterMove } from './ai';
 import { grantXp, createLevelComponent } from './leveling';
-import { ITEM_TEMPLATES, addItemToPlayer, consumeItem, equipItem, instantiateItem, mergeDuplicates } from './items';
+import { ITEM_TEMPLATES, addItemToPlayer, consumeItem, displayName, equipItem, fuse, instantiateItem, mergeDuplicates } from './items';
 import { MAX_DEPTH } from './depthTier';
 
 const MAP_WIDTH = 50;
@@ -172,14 +172,16 @@ function isDying(state: GameState): boolean {
 }
 
 interface PropOutcome {
+  visibility?: GameState['visibility'];
   dungeon: DungeonLevel;
   entities: Record<string, Entity>;
   log: string[];
   event?: Omit<PickupEvent, 'key'>;
 }
 
-// What happens when the player walks into a solid prop. Statues, pillars and
-// urns just block; the three interactive ones each work once per floor.
+// What happens when the player walks into a solid prop. Most just block; the
+// interactive ones (shrine, fountain, chest, heart-tree, cocoon) each work
+// once.
 function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOutcome {
   const base = { dungeon: state.dungeon, entities: { ...state.entities, [player.id]: player }, log: [] as string[] };
   if (!INTERACTIVE.has(prop.kind) || prop.used) return base;
@@ -216,9 +218,177 @@ function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOut
     };
   }
 
-  // Chest: 1–2 items spill onto free tiles around it.
+  if (prop.kind === 'tree') {
+    // The heart-tree's fruit: permanent +5 max HP, healed by the same.
+    const grown = { maxHp: health.maxHp + 5, hp: Math.min(health.maxHp + 5, health.hp + 5) };
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: { ...player, health: grown } },
+      log: ['You eat the glowing fruit of the heart-tree. Max HP +5.'],
+      event: { pos: at, text: '+5 Max HP', tone: 'heal' },
+    };
+  }
+
+  if (prop.kind === 'cocoon') {
+    // Cut it open: usually loot, sometimes a goblin bursts out.
+    const rng = new Rng(state.rngState + state.turns * 97 + 211);
+    const dungeon = replaceProp(state.dungeon, { ...prop, used: true });
+    if (rng.nextBool(0.4)) {
+      const goblin = spawnAmbusher(state.depth, at, `ambush-${prop.id}`);
+      return {
+        dungeon,
+        entities: { ...base.entities, [goblin.id]: goblin },
+        log: ['You slash the cocoon open. A goblin bursts out!'],
+        event: { pos: at, text: 'Ambush!', tone: 'danger' },
+      };
+    }
+    const item = instantiateItem(rng.pick(ITEM_TEMPLATES));
+    const drop: Entity = { id: `loot-${prop.id}`, pos: at, glyph: item.glyph, color: item.color, name: item.name, groundItem: item };
+    return {
+      dungeon,
+      entities: { ...base.entities, [drop.id]: drop },
+      log: [`You slash the cocoon open. Inside: a ${item.name}.`],
+      event: { pos: at, text: 'Something inside!', tone: 'new' },
+    };
+  }
+
+  if (prop.kind === 'mirror') {
+    // Step through the glass and out of its twin. Reusable.
+    const twin = prop.link;
+    const exit = twin
+      ? [
+          [0, 1],
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+        ]
+          .map(([dx, dy]) => ({ x: twin.x + dx, y: twin.y + dy }))
+          .find((p) => isWalkable(state.dungeon, p.x, p.y) && !Object.values(state.entities).some((e) => e.pos.x === p.x && e.pos.y === p.y))
+      : undefined;
+    if (!exit) {
+      return { ...base, log: ['Only your own reflection looks back.'], event: { pos: at, text: '...', tone: 'stack' } };
+    }
+    return {
+      ...base,
+      entities: { ...base.entities, [player.id]: { ...player, pos: exit, facing: 'down', action: 'walk' } },
+      log: ['You step into the mirror... and out of another.'],
+      event: { pos: exit, text: 'Through the glass', tone: 'stack' },
+    };
+  }
+
+  if (prop.kind === 'knot') {
+    // The one red thing left: untie it for +1 ATK, +1 DEF and a full heal.
+    const combat = player.combat!;
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: {
+        ...base.entities,
+        [player.id]: {
+          ...player,
+          health: { ...health, hp: health.maxHp },
+          combat: { attack: combat.attack + 1, defense: combat.defense + 1 },
+        },
+      },
+      log: ['You untie the red knot. The thread is yours: +1 attack, +1 defense.'],
+      event: { pos: at, text: '+1 ATK +1 DEF', tone: 'fuse' },
+    };
+  }
+
+  if (prop.kind === 'anvil') {
+    // Temper the equipped weapon (or armour): one fuse level, as if fused.
+    const slot = player.equipment?.weapon ? 'weapon' : player.equipment?.armor ? 'armor' : null;
+    if (!slot) {
+      return { ...base, log: ['You have nothing to temper.'], event: { pos: at, text: 'Nothing to temper', tone: 'stack' } };
+    }
+    const tempered = fuse(player.equipment![slot]!);
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: { ...player, equipment: { ...player.equipment, [slot]: tempered } } },
+      log: [`You temper your gear on the infernal anvil: ${displayName(tempered)}.`],
+      event: { pos: at, text: `${displayName(tempered)}!`, tone: 'fuse' },
+    };
+  }
+
+  if (prop.kind === 'pact') {
+    // A blood pact: power for life. +2 attack, -5 max HP (never below 10).
+    const maxHp = Math.max(10, health.maxHp - 5);
+    const combat = player.combat!;
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: {
+        ...base.entities,
+        [player.id]: {
+          ...player,
+          health: { maxHp, hp: Math.min(health.hp, maxHp) },
+          combat: { ...combat, attack: combat.attack + 2 },
+        },
+      },
+      log: ['You press your hand to the sigil. Pact sealed: +2 attack, -5 max HP.'],
+      event: { pos: at, text: 'Pact: +2 ATK -5 HP', tone: 'danger' },
+    };
+  }
+
+  if (prop.kind === 'cage') {
+    // Free the soul: it gives back half a level of XP and some health.
+    const need = player.level ? player.level.xpToNext - player.level.xp : 0;
+    const { entity: grateful } = grantXp(player, Math.max(1, Math.ceil(need / 2)));
+    const h = grateful.health!;
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: { ...grateful, health: { ...h, hp: Math.min(h.maxHp, h.hp + 10) } } },
+      log: ['You break the cage. The soul drifts free, and something of it stays with you.'],
+      event: { pos: at, text: 'Soul freed!', tone: 'heal' },
+    };
+  }
+
+  if (prop.kind === 'throne') {
+    // The Forsaken Crown: +2 attack, +2 defense... and the keep wakes up.
+    // Every monster on the floor starts hunting you.
+    const combat = player.combat!;
+    const woken = Object.fromEntries(
+      Object.entries(base.entities).map(([id, e]) => [
+        id,
+        e.ai ? { ...e, ai: { ...e.ai, behavior: 'chasing' as const } } : e,
+      ]),
+    );
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...woken, [player.id]: { ...player, combat: { attack: combat.attack + 2, defense: combat.defense + 2 } } },
+      log: ['You take the Forsaken Crown. +2 attack, +2 defense. The keep awakens!'],
+      event: { pos: at, text: 'The keep awakens!', tone: 'danger' },
+    };
+  }
+
+  if (prop.kind === 'altar') {
+    // Prayer: the whole floor's layout, stairs included, comes to mind.
+    const visibility = state.visibility.map((row) => row.map((v) => (v === 'unseen' ? 'remembered' : v)));
+    return {
+      ...base,
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      visibility,
+      log: ['You pray at the altar. The halls of this floor unfold in your mind.'],
+      event: { pos: at, text: 'Map revealed!', tone: 'fuse' },
+    };
+  }
+
+  if (prop.kind === 'lectern') {
+    // The tome: exactly enough insight for the next level.
+    const need = player.level ? player.level.xpToNext - player.level.xp : 0;
+    const { entity: wiser } = grantXp(player, need);
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: wiser },
+      log: [`You read the old tome. Level ${wiser.level?.level ?? ''}!`],
+      event: { pos: at, text: 'Insight! Level up', tone: 'fuse' },
+    };
+  }
+
+  // Chest / sarcophagus / armory: items spill onto free tiles around it.
+  // Sarcophagi hold relics, so they lean towards weapons and armour.
+  const gearBias = prop.kind === 'sarcophagus';
   const rng = new Rng(state.rngState + state.turns * 97 + 131);
-  const count = rng.nextInt(1, 2);
+  const fixed = prop.kind === 'rack' ? 'Iron Sword' : prop.kind === 'armorStand' ? 'Leather Armor' : null;
+  const count = fixed ? 1 : rng.nextInt(1, 2);
   let entities = base.entities;
   let dungeon = replaceProp(state.dungeon, { ...prop, used: true });
   const spots = [
@@ -241,7 +411,11 @@ function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOut
   const names: string[] = [];
   let holder = player;
   for (let i = 0; i < count; i++) {
-    const item = instantiateItem(rng.pick(ITEM_TEMPLATES));
+    const gear = ITEM_TEMPLATES.filter((t) => t.kind === 'weapon' || t.kind === 'armor');
+    const template = fixed
+      ? ITEM_TEMPLATES.find((t) => t.name === fixed)!
+      : rng.pick(gearBias && rng.nextBool(0.6) ? gear : ITEM_TEMPLATES);
+    const item = instantiateItem(template);
     names.push(item.name);
     const spot = spots[i];
     if (spot) {
@@ -255,14 +429,21 @@ function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOut
   return {
     dungeon,
     entities,
-    log: [`You open the chest: ${names.join(', ')}.`],
-    event: { pos: at, text: 'Chest opened!', tone: 'fuse' },
+    log: [
+      fixed
+        ? `You take the ${fixed} from the ${prop.kind === 'rack' ? 'rack' : 'stand'}.`
+        : gearBias
+          ? `You pry the sarcophagus open: ${names.join(', ')}.`
+          : `You open the chest: ${names.join(', ')}.`,
+    ],
+    event: { pos: at, text: fixed ? `${fixed}!` : gearBias ? 'Relics!' : 'Chest opened!', tone: fixed ? 'new' : 'fuse' },
   };
 }
 
 function resolvePlayerMove(state: GameState, direction: Direction): GameState {
   let entities = state.entities;
   let dungeon = state.dungeon;
+  let revealed: GameState['visibility'] | undefined;
   const log = [...state.log];
   const player = entities[state.playerId];
   const facing = directionToFacing(direction);
@@ -324,6 +505,7 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     const result = interactWithProp(state, blockingPropAt(dungeon, targetX, targetY)!, { ...player, facing });
     dungeon = result.dungeon;
     entities = result.entities;
+    if (result.visibility) revealed = result.visibility;
     log.push(...result.log);
     if (result.event) {
       lastPickup = { key: (state.lastPickup?.key ?? 0) + 1, ...result.event };
@@ -353,7 +535,16 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     entities = { ...entities, [player.id]: { ...player, facing } };
   }
 
-  let nextState: GameState = { ...state, dungeon, entities, log, lastHit, lastPickup, turns: state.turns + 1 };
+  let nextState: GameState = {
+    ...state,
+    dungeon,
+    entities,
+    log,
+    lastHit,
+    lastPickup,
+    turns: state.turns + 1,
+    visibility: revealed ?? state.visibility,
+  };
   nextState = resolveMonsterTurns(nextState);
 
   const currentPlayer = nextState.entities[nextState.playerId];

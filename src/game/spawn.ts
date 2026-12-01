@@ -76,6 +76,25 @@ export function spawnMonsters(
   return entities;
 }
 
+// A single monster of the first template (a goblin), scaled to the floor —
+// e.g. bursting out of a cocoon.
+export function spawnAmbusher(depth: number, pos: Position, id: string): Entity {
+  const template = MONSTER_TEMPLATES[0];
+  const scale = difficultyScale(depth);
+  return {
+    id,
+    pos,
+    glyph: template.glyph,
+    color: template.color,
+    name: template.name,
+    health: { hp: Math.round(template.hp * scale), maxHp: Math.round(template.hp * scale) },
+    combat: { attack: Math.round(template.attack * scale), defense: Math.round(template.defense * scale) },
+    // Already awake and hunting.
+    ai: { behavior: 'chasing', sightRadius: template.sightRadius },
+    xpValue: Math.round(template.xpValue * scale),
+  };
+}
+
 export function spawnItems(
   dungeon: DungeonLevel,
   rng: Rng,

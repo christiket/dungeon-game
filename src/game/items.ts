@@ -36,7 +36,8 @@ export function displayName(item: Item): string {
   return level > 0 ? `${item.name} +${level}` : item.name;
 }
 
-function fuse(item: Item): Item {
+// One fuse level (also used by the Abyss forge to temper gear).
+export function fuse(item: Item): Item {
   const level = (item.fuseLevel ?? 0) + 1;
   if (item.kind === 'weapon') return { ...item, fuseLevel: level, attackBonus: (item.attackBonus ?? 0) + FUSE_STEP.weapon };
   return { ...item, fuseLevel: level, defenseBonus: (item.defenseBonus ?? 0) + FUSE_STEP.armor };
