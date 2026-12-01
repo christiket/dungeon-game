@@ -12,6 +12,7 @@ import { HistoryScreen } from './components/screens/HistoryScreen';
 import { Camera } from './components/Camera';
 import { Minimap } from './components/HUD/Minimap';
 import { CameraToggle } from './components/HUD/CameraToggle';
+import { TouchControls } from './components/HUD/TouchControls';
 import './App.css';
 import './components/HUD/Hud.css';
 
@@ -53,6 +54,9 @@ function GameScreen() {
         </div>
         <div className="hud-bottom-center">
           <InventoryPanel />
+        </div>
+        <div className="hud-touch">
+          <TouchControls />
         </div>
       </div>
     </div>

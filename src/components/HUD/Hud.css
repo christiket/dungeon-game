@@ -541,3 +541,287 @@ button.hud-slot:active {
 .hud-minimap canvas {
   cursor: pointer;
 }
+
+/* ---------- Touch controls ---------- */
+
+/* Hidden on desktop; shown on touch screens and narrow windows. */
+.hud-touch,
+.hud-location-depth {
+  display: none;
+}
+
+.hud > .hud-touch {
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  pointer-events: none;
+}
+
+.touch-pad {
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 16px);
+  bottom: 0;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0 30%, rgba(14, 14, 22, 0.55) 31% 100%);
+  border: 1px solid var(--hud-border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Chevrons at the four compass points. */
+.touch-pad-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 9px solid transparent;
+  opacity: 0.55;
+  transition: opacity 0.1s;
+}
+
+.touch-pad-arrow.is-up {
+  top: 12px;
+  left: calc(50% - 9px);
+  border-bottom: 11px solid var(--hud-text);
+  border-top-width: 0;
+}
+
+.touch-pad-arrow.is-down {
+  bottom: 12px;
+  left: calc(50% - 9px);
+  border-top: 11px solid var(--hud-text);
+  border-bottom-width: 0;
+}
+
+.touch-pad-arrow.is-left {
+  left: 12px;
+  top: calc(50% - 9px);
+  border-right: 11px solid var(--hud-text);
+  border-left-width: 0;
+}
+
+.touch-pad-arrow.is-right {
+  right: 12px;
+  top: calc(50% - 9px);
+  border-left: 11px solid var(--hud-text);
+  border-right-width: 0;
+}
+
+.touch-pad.is-up .touch-pad-arrow.is-up,
+.touch-pad.is-down .touch-pad-arrow.is-down,
+.touch-pad.is-left .touch-pad-arrow.is-left,
+.touch-pad.is-right .touch-pad-arrow.is-right {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.9));
+}
+
+/* The thumb nub leans toward the held direction. */
+.touch-pad-nub {
+  position: absolute;
+  left: calc(50% - 22px);
+  top: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--hud-border-strong);
+  transition: transform 0.08s ease-out;
+}
+
+.touch-pad.is-up .touch-pad-nub {
+  transform: translateY(-20px);
+}
+.touch-pad.is-down .touch-pad-nub {
+  transform: translateY(20px);
+}
+.touch-pad.is-left .touch-pad-nub {
+  transform: translateX(-20px);
+}
+.touch-pad.is-right .touch-pad-nub {
+  transform: translateX(20px);
+}
+
+.hud .touch-stairs {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: 28px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--hud-xp);
+  background: radial-gradient(circle at 35% 30%, #4a3a18, #1e1608);
+  color: var(--hud-xp);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 18px rgba(242, 193, 78, 0.45);
+  animation: touch-stairs-in 0.2s ease-out, hud-glow 1.6s ease-in-out 0.2s infinite;
+}
+
+@keyframes touch-stairs-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes hud-glow {
+  50% {
+    box-shadow: 0 0 28px rgba(242, 193, 78, 0.75);
+  }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .hud-touch {
+    display: block;
+  }
+  .game-layout {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* No keyboard here, so hide the number-key hints. */
+  .hud-slot-key {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  button.hud-slot:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* ---------- Compact HUD (phones) ---------- */
+/* One slim row up top (stats left, floor + camera right) and only the items
+   you actually carry at the bottom, leaving the middle for the dungeon. */
+
+@media (max-width: 640px), (max-height: 520px) {
+  .hud-top-left {
+    top: calc(env(safe-area-inset-top) + 8px);
+    left: calc(env(safe-area-inset-left) + 8px);
+  }
+  .hud-top-right {
+    top: calc(env(safe-area-inset-top) + 8px);
+    right: calc(env(safe-area-inset-right) + 8px);
+    gap: 6px;
+  }
+
+  .hud-panel {
+    border-radius: 10px;
+  }
+
+  .hud-stats {
+    width: 172px;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+  }
+  .hud-level-badge {
+    width: 34px;
+    height: 34px;
+  }
+  .hud-level-label {
+    font-size: 0.45rem;
+  }
+  .hud-level-value {
+    font-size: 0.9rem;
+  }
+  .hud-stats-body {
+    gap: 4px;
+  }
+  .hud-bar-row svg {
+    width: 12px;
+    height: 12px;
+  }
+  .hud-bar {
+    height: 12px;
+  }
+  .hud-bar-xp {
+    height: 5px;
+  }
+  .hud-bar-text {
+    font-size: 0.6rem;
+  }
+  .hud-chips {
+    gap: 4px;
+    margin-top: 0;
+  }
+  .hud-chip {
+    padding: 1px 7px 1px 5px;
+    font-size: 0.7rem;
+    gap: 3px;
+  }
+
+  .hud-location {
+    min-width: 0;
+    padding: 7px 10px;
+  }
+  .hud-location-name {
+    font-size: 0.78rem;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hud-location-depth {
+    display: inline;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--hud-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-depth-pips,
+  .hud-location-meta {
+    display: none;
+  }
+
+  .hud-camera-btn {
+    padding: 7px 9px;
+  }
+  .hud-camera-label {
+    display: none;
+  }
+
+  .hud-bottom-center {
+    bottom: calc(env(safe-area-inset-bottom) + 8px);
+    max-width: calc(100% - 16px);
+  }
+  .hud-hotbar {
+    padding: 6px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hud-slot {
+    width: 42px;
+    height: 42px;
+    flex: none;
+  }
+  /* Only what you carry: empty backpack slots are hidden. */
+  .hud-slot.is-empty:not(.hud-slot-equip) {
+    display: none;
+  }
+  .hud-hotbar:not(:has(button.hud-slot)) .hud-hotbar-divider {
+    display: none;
+  }
+}
+
+/* Portrait phones: the pad and stairs button sit above the hotbar. */
+@media (max-width: 640px) {
+  .hud > .hud-touch {
+    bottom: calc(env(safe-area-inset-bottom) + 76px);
+  }
+}

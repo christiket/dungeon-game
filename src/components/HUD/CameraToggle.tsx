@@ -44,6 +44,7 @@ export function CameraToggle() {
           key={m}
           className={`hud-camera-btn${mode === m ? ' is-active' : ''}`}
           aria-pressed={mode === m}
+          aria-label={label}
           title={`${label} (C)`}
           onClick={(event) => {
             setCameraMode(m);
@@ -52,7 +53,7 @@ export function CameraToggle() {
           }}
         >
           <Icon />
-          <span>{label}</span>
+          <span className="hud-camera-label">{label}</span>
         </button>
       ))}
     </div>

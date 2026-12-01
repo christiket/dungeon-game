@@ -14,6 +14,10 @@ export function LevelSelect() {
       <div className="hud-location-head">
         <StairsIcon size={16} className="hud-icon-depth" />
         <span className="hud-location-name">{getTierName(state.depth)}</span>
+        {/* Compact layout (phones) shows just this instead of the pips. */}
+        <span className="hud-location-depth">
+          {state.depth}/{MAX_DEPTH}
+        </span>
       </div>
       <div className="hud-depth-pips" role="group" aria-label="Jump to level">
         {LEVELS.map((depth) => (
