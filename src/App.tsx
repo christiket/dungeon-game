@@ -9,7 +9,9 @@ import { MainMenuScreen } from './components/screens/MainMenuScreen';
 import { GameOverScreen } from './components/screens/GameOverScreen';
 import { GameWonScreen } from './components/screens/GameWonScreen';
 import { HistoryScreen } from './components/screens/HistoryScreen';
-import { MapStage } from './components/MapStage';
+import { Camera } from './components/Camera';
+import { Minimap } from './components/HUD/Minimap';
+import { CameraToggle } from './components/HUD/CameraToggle';
 import './App.css';
 import './components/HUD/Hud.css';
 
@@ -37,15 +39,17 @@ function GameScreen() {
 
   return (
     <div className="game-layout">
-      <MapStage>
+      <Camera>
         <DungeonView />
-      </MapStage>
+      </Camera>
       <div className="hud">
         <div className="hud-top-left">
           <StatsPanel />
         </div>
         <div className="hud-top-right">
           <LevelSelect />
+          <CameraToggle />
+          <Minimap />
         </div>
         <div className="hud-bottom-center">
           <InventoryPanel />

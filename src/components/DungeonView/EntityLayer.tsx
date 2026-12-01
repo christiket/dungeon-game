@@ -1,3 +1,4 @@
+import { useRef, type ReactNode } from 'react';
 import type { Entity, HitEvent, PickupEvent, Position, Visibility } from '../../game/types';
 import type { Torch } from '../../game/render/torches';
 import { TILE_PX } from '../../game/render/tileArt';
@@ -7,12 +8,24 @@ import { TileLightOverlay } from './TileLightOverlay';
 import { SlashEffect } from './SlashEffect';
 import { GroundItemSprite, MonsterSprite } from './Sprites';
 import { itemSprite, monsterSprite } from '../../game/render/spriteArt';
+import { useGlide } from './useGlide';
 
 // Stable small number from an entity id, used to desync idle animations.
 function hashId(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return h;
+}
+
+// A tile-sized slot that glides to its entity's tile instead of jumping.
+function EntitySlot({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useGlide(ref, x, y);
+  return (
+    <div ref={ref} className="entity-slot" style={{ left: 0, top: 0, width: TILE_PX, height: TILE_PX }}>
+      {children}
+    </div>
+  );
 }
 
 interface EntityLayerProps {
@@ -41,11 +54,7 @@ export function EntityLayer({ entities, visibility, playerPos, torches, lastHit,
         const light = computeTileLight(entity.pos.x, entity.pos.y, playerPos, torches);
 
         return (
-          <div
-            key={entity.id}
-            className="entity-slot"
-            style={{ left: entity.pos.x * TILE_PX, top: entity.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
-          >
+          <EntitySlot key={entity.id} x={entity.pos.x} y={entity.pos.y}>
             {entity.isPlayer ? (
               <KnightSprite
                 facing={entity.facing ?? 'down'}
@@ -71,7 +80,7 @@ export function EntityLayer({ entities, visibility, playerPos, torches, lastHit,
               </div>
             )}
             <TileLightOverlay light={light} />
-          </div>
+          </EntitySlot>
         );
       })}
       {lastPickup?.tone === 'fuse' && (
@@ -95,6 +104,14 @@ export function EntityLayer({ entities, visibility, playerPos, torches, lastHit,
         >
           {lastPickup.text}
         </div>
+      )}
+      {lastHit && (
+        <div
+          key={`impact-${lastHit.key}`}
+          className={`impact-flash${lastHit.killed ? ' is-kill' : ''}`}
+          style={{ left: lastHit.pos.x * TILE_PX, top: lastHit.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
+          aria-hidden="true"
+        />
       )}
       {lastHit && <SlashEffect key={`slash-${lastHit.key}`} hit={lastHit} />}
       {lastHit && (

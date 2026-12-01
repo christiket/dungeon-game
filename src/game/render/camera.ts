@@ -1,0 +1,57 @@
+// Camera framing math, shared by the follow camera and the minimap.
+import { TILE_PX } from './tileArt';
+
+// Roughly how many tiles fit across / down the screen.
+const VIEW_TILES_X = 22;
+const VIEW_TILES_Y = 14;
+const MIN_ZOOM = 2;
+const MAX_ZOOM = 4;
+// Matches .dungeon-view padding.
+export const MAP_PADDING = 12;
+
+export function pickZoom(w: number, h: number): number {
+  const fit = Math.min(w / (VIEW_TILES_X * TILE_PX), h / (VIEW_TILES_Y * TILE_PX));
+  // Half steps keep the pixel art from shimmering at odd scales.
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(fit * 2) / 2));
+}
+
+// Center on `focus` but never show past the map edge; if the map is smaller
+// than the screen on an axis, center the whole map on that axis instead.
+export function axisOffset(view: number, mapSize: number, focus: number, zoom: number): number {
+  const scaled = mapSize * zoom;
+  if (scaled <= view) return Math.round((view - scaled) / 2);
+  const ideal = view / 2 - focus * zoom;
+  return Math.round(Math.min(0, Math.max(view - scaled, ideal)));
+}
+
+// Whole-floor view: fit the map between the HUD bars, centered.
+const FIXED_RESERVE_Y = 96;
+const FIXED_RESERVE_X = 24;
+const FIXED_MAX_ZOOM = 2;
+
+export interface CameraFrame {
+  tx: number;
+  ty: number;
+  zoom: number;
+}
+
+export function frameFor(
+  mode: 'follow' | 'fixed',
+  view: { w: number; h: number },
+  map: { width: number; height: number },
+  focus: { x: number; y: number },
+): CameraFrame {
+  const mapW = map.width * TILE_PX + MAP_PADDING * 2;
+  const mapH = map.height * TILE_PX + MAP_PADDING * 2;
+  if (mode === 'fixed') {
+    const zoom = Math.max(
+      0.2,
+      Math.min(FIXED_MAX_ZOOM, (view.w - FIXED_RESERVE_X * 2) / mapW, (view.h - FIXED_RESERVE_Y * 2) / mapH),
+    );
+    return { zoom, tx: Math.round((view.w - mapW * zoom) / 2), ty: Math.round((view.h - mapH * zoom) / 2) };
+  }
+  const zoom = pickZoom(view.w, view.h);
+  const fx = MAP_PADDING + (focus.x + 0.5) * TILE_PX;
+  const fy = MAP_PADDING + (focus.y + 0.5) * TILE_PX;
+  return { zoom, tx: axisOffset(view.w, mapW, fx, zoom), ty: axisOffset(view.h, mapH, fy, zoom) };
+}

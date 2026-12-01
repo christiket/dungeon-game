@@ -16,7 +16,7 @@ export function TravelLayer() {
   const player = state.entities[state.playerId];
 
   const tileAt = (event: MouseEvent<HTMLDivElement>): Position => {
-    // getBoundingClientRect includes MapStage's scale transform, so dividing
+    // getBoundingClientRect includes the camera's zoom/pan transform, so dividing
     // by the rendered size maps screen pixels back to tile coordinates.
     const rect = event.currentTarget.getBoundingClientRect();
     return {

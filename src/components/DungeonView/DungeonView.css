@@ -441,3 +441,67 @@
     display: none;
   }
 }
+
+/* Impact: a hard white pop on contact plus a fast expanding ring. */
+.impact-flash {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.impact-flash::before,
+.impact-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.impact-flash::before {
+  background: radial-gradient(circle, #fff 0 22%, rgba(255, 236, 200, 0.85) 34%, rgba(255, 200, 120, 0) 62%);
+  mix-blend-mode: screen;
+  animation: impact-pop 0.16s ease-out forwards;
+}
+
+.impact-flash::after {
+  border: 2px solid rgba(255, 245, 225, 0.9);
+  animation: impact-ring 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.impact-flash.is-kill::before {
+  animation-duration: 0.24s;
+}
+
+.impact-flash.is-kill::after {
+  animation-duration: 0.4s;
+}
+
+@keyframes impact-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes impact-ring {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+    border-width: 3px;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+    border-width: 0.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .impact-flash {
+    display: none;
+  }
+}

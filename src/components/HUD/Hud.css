@@ -25,19 +25,42 @@
 
 /* ---------- Map stage ---------- */
 
-.map-stage {
+.camera-view {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  background: #05050a;
 }
 
-.map-stage-content {
-  flex: none;
-  transform-origin: center center;
+.camera-kick {
+  position: absolute;
+  inset: 0;
+}
+
+.camera-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.camera-view.is-fixed .camera-track {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   border-radius: 6px;
+}
+
+/* Screen-edge darkening so the close-up feels framed, not cropped. */
+.camera-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  transition: opacity 0.3s;
+}
+
+.camera-view.is-fixed .camera-vignette {
+  opacity: 0;
 }
 
 /* ---------- HUD shell ---------- */
@@ -62,6 +85,26 @@
 .hud-top-right {
   top: 16px;
   right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hud-minimap {
+  padding: 8px;
+  line-height: 0;
+}
+
+.hud-minimap canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+@media (max-width: 640px), (max-height: 520px) {
+  .hud-minimap {
+    display: none;
+  }
 }
 
 .hud-bottom-center {
@@ -455,4 +498,42 @@ button.hud-slot:active {
   box-shadow:
     inset 0 0 10px rgba(255, 207, 90, 0.25),
     0 0 8px rgba(255, 207, 90, 0.25);
+}
+
+/* ---------- Camera switch ---------- */
+
+.hud-camera {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.hud-camera-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hud-muted);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hud-camera-btn:hover {
+  color: var(--hud-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hud-camera-btn.is-active {
+  color: var(--hud-text);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hud-camera-btn:focus-visible {
+  outline: 2px solid var(--hud-xp);
+  outline-offset: 1px;
 }

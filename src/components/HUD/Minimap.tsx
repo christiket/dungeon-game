@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from 'react';
+import { useGameState } from '../../context/GameContext';
+import { TILE_PX } from '../../game/render/tileArt';
+import { MAP_PADDING, frameFor } from '../../game/render/camera';
+import { useCameraMode } from '../cameraMode';
+
+// Pixels per tile on the minimap.
+const CELL = 4;
+
+const COLORS = {
+  wallSeen: '#3b3848',
+  wallLit: '#6a6580',
+  floorSeen: '#24222e',
+  floorLit: '#4a4658',
+  stairs: '#f2c14e',
+  monster: '#ff5468',
+  item: '#7fd7ff',
+  player: '#ffffff',
+  view: 'rgba(255, 255, 255, 0.35)',
+};
+
+// Whole-floor overview: everything you've explored, what you can see right
+// now, the stairs once found, and a box showing the camera's current view.
+export function Minimap() {
+  const { dungeon, visibility, entities, playerId } = useGameState();
+  const mode = useCameraMode();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [viewport, setViewport] = useState({ w: window.innerWidth, h: window.innerHeight });
+
+  useEffect(() => {
+    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const width = dungeon.width * CELL;
+  const height = dungeon.height * CELL;
+  const player = entities[playerId];
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    for (let y = 0; y < dungeon.height; y++) {
+      for (let x = 0; x < dungeon.width; x++) {
+        const vis = visibility[y][x];
+        if (vis === 'unseen') continue;
+        const lit = vis === 'visible';
+        const type = dungeon.tiles[y][x].type;
+        if (type === 'wall') {
+          // Only draw walls that border floor, so rooms read as outlines.
+          const edge = [
+            [0, 1],
+            [0, -1],
+            [1, 0],
+            [-1, 0],
+          ].some(([dx, dy]) => dungeon.tiles[y + dy]?.[x + dx]?.type !== 'wall' && dungeon.tiles[y + dy]?.[x + dx]);
+          if (!edge) continue;
+          ctx.fillStyle = lit ? COLORS.wallLit : COLORS.wallSeen;
+        } else {
+          ctx.fillStyle = lit ? COLORS.floorLit : COLORS.floorSeen;
+        }
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        if (type === 'stairsDown') {
+          ctx.fillStyle = COLORS.stairs;
+          ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        }
+      }
+    }
+
+    for (const e of Object.values(entities)) {
+      if (e.isPlayer || visibility[e.pos.y]?.[e.pos.x] !== 'visible') continue;
+      ctx.fillStyle = e.groundItem ? COLORS.item : COLORS.monster;
+      const inset = e.groundItem ? 1 : 0.5;
+      ctx.fillRect(e.pos.x * CELL + inset, e.pos.y * CELL + inset, CELL - inset * 2, CELL - inset * 2);
+    }
+
+    // The camera's current view, in map tiles.
+    const { tx, ty, zoom } = frameFor('follow', viewport, dungeon, { x: player.pos.x, y: player.pos.y });
+    const toCell = (px: number) => ((px - MAP_PADDING) / TILE_PX) * CELL;
+    const left = toCell(-tx / zoom);
+    const top = toCell(-ty / zoom);
+    const right = toCell((viewport.w - tx) / zoom);
+    const bottom = toCell((viewport.h - ty) / zoom);
+    ctx.strokeStyle = COLORS.view;
+    ctx.lineWidth = 1;
+    const l = Math.max(0.5, left);
+    const t = Math.max(0.5, top);
+    ctx.strokeRect(l, t, Math.min(width - 0.5, right) - l, Math.min(height - 0.5, bottom) - t);
+
+    // Player last, with a soft glow so it's easy to find.
+    const px = player.pos.x * CELL + CELL / 2;
+    const py = player.pos.y * CELL + CELL / 2;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.beginPath();
+    ctx.arc(px, py, CELL * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = COLORS.player;
+    ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+  }, [dungeon, visibility, entities, player.pos.x, player.pos.y, width, height, viewport, mode]);
+
+  // The full-map camera already shows everything.
+  if (mode === 'fixed') return null;
+
+  return (
+    <section className="hud-panel hud-minimap" aria-label="Minimap">
+      <canvas ref={canvasRef} style={{ width, height }} />
+    </section>
+  );
+}
