@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useGameState } from '../../context/GameContext';
 import { TILE_PX } from '../../game/render/tileArt';
 import { MAP_PADDING, frameFor } from '../../game/render/camera';
 import { useCameraMode } from '../cameraMode';
+import { nearestReachable } from '../../game/pathfinding';
+import { blockedByMonsters } from '../../hooks/useAutoTravel';
+import { requestTravel, useTravelTarget } from '../../hooks/travelChannel';
+import type { Position } from '../../game/types';
 
 // Pixels per tile on the minimap.
 const CELL = 4;
@@ -17,13 +21,18 @@ const COLORS = {
   item: '#7fd7ff',
   player: '#ffffff',
   view: 'rgba(255, 255, 255, 0.35)',
+  aim: 'rgba(255, 255, 255, 0.85)',
+  target: '#f2c14e',
 };
 
 // Whole-floor overview: everything you've explored, what you can see right
 // now, the stairs once found, and a box showing the camera's current view.
 export function Minimap() {
-  const { dungeon, visibility, entities, playerId } = useGameState();
+  const state = useGameState();
+  const { dungeon, visibility, entities, playerId } = state;
   const mode = useCameraMode();
+  const target = useTravelTarget();
+  const [hover, setHover] = useState<Position | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [viewport, setViewport] = useState({ w: window.innerWidth, h: window.innerHeight });
 
@@ -36,6 +45,20 @@ export function Minimap() {
   const width = dungeon.width * CELL;
   const height = dungeon.height * CELL;
   const player = entities[playerId];
+
+  // Where a click right now would actually send you.
+  const aim = useMemo(
+    () => (hover ? nearestReachable(dungeon, visibility, player.pos, hover, blockedByMonsters(state)) : null),
+    [hover, dungeon, visibility, player.pos, state],
+  );
+
+  const tileAt = (event: MouseEvent<HTMLCanvasElement>): Position => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(dungeon.width - 1, Math.floor(((event.clientX - rect.left) / rect.width) * dungeon.width))),
+      y: Math.max(0, Math.min(dungeon.height - 1, Math.floor(((event.clientY - rect.top) / rect.height) * dungeon.height))),
+    };
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,6 +117,18 @@ export function Minimap() {
     const t = Math.max(0.5, top);
     ctx.strokeRect(l, t, Math.min(width - 0.5, right) - l, Math.min(height - 0.5, bottom) - t);
 
+    const outline = (p: Position, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x * CELL - 1.5, p.y * CELL - 1.5, CELL + 3, CELL + 3);
+    };
+    if (target) {
+      ctx.fillStyle = COLORS.target;
+      ctx.fillRect(target.x * CELL + 1, target.y * CELL + 1, CELL - 2, CELL - 2);
+      outline(target, COLORS.target);
+    }
+    if (aim && !target) outline(aim, COLORS.aim);
+
     // Player last, with a soft glow so it's easy to find.
     const px = player.pos.x * CELL + CELL / 2;
     const py = player.pos.y * CELL + CELL / 2;
@@ -103,14 +138,24 @@ export function Minimap() {
     ctx.fill();
     ctx.fillStyle = COLORS.player;
     ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
-  }, [dungeon, visibility, entities, player.pos.x, player.pos.y, width, height, viewport, mode]);
+  }, [dungeon, visibility, entities, player.pos.x, player.pos.y, width, height, viewport, mode, target, aim]);
 
   // The full-map camera already shows everything.
   if (mode === 'fixed') return null;
 
   return (
     <section className="hud-panel hud-minimap" aria-label="Minimap">
-      <canvas ref={canvasRef} style={{ width, height }} />
+      <canvas
+        ref={canvasRef}
+        style={{ width, height }}
+        title="Click to travel there"
+        onMouseMove={(event) => {
+          const t = tileAt(event);
+          if (!hover || hover.x !== t.x || hover.y !== t.y) setHover(t);
+        }}
+        onMouseLeave={() => setHover(null)}
+        onClick={(event) => requestTravel(tileAt(event))}
+      />
     </section>
   );
 }

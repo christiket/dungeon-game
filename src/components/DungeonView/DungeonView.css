@@ -93,23 +93,24 @@
   align-self: end;
 }
 
-.dungeon-view::after {
-  content: '';
+/* Player-centred light falloff. A big gradient layer that rides along with
+   the knight (moved by transform, so it never repaints the map) instead of
+   a full-map overlay redrawn on every step. Clipped to the map. */
+.vignette-clip {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 3;
+  border-radius: inherit;
+}
+
+.vignette-light {
+  position: absolute;
+  will-change: transform;
   background:
-    radial-gradient(
-      circle at var(--vignette-x, 50%) var(--vignette-y, 50%),
-      rgba(var(--vignette-tint), var(--vignette-tint-alpha)),
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at var(--vignette-x, 50%) var(--vignette-y, 50%),
-      transparent 35%,
-      rgba(0, 0, 0, var(--vignette-edge-alpha)) 100%
-    );
+    radial-gradient(circle 370px at center, rgba(var(--vignette-tint), var(--vignette-tint-alpha)), transparent),
+    radial-gradient(circle 820px at center, transparent 35%, rgba(0, 0, 0, var(--vignette-edge-alpha)) 100%);
 }
 
 .tile {
@@ -262,8 +263,8 @@
 
 /* ---------- Click-to-travel ---------- */
 
-/* Sits over the whole grid to receive clicks/taps; the vignette (::after,
-   z-index 3) has pointer-events: none so it doesn't swallow them. */
+/* Sits over the whole grid to receive clicks/taps; the light layer
+   (.vignette-clip, z-index 3) has pointer-events: none so it can't swallow them. */
 .travel-layer {
   position: absolute;
   top: 12px;

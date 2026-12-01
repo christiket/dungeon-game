@@ -1,9 +1,10 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useGameState } from '../../context/GameContext';
-import { findPath, isTravelable } from '../../game/pathfinding';
+import { findPath, isTravelable, nearestReachable } from '../../game/pathfinding';
 import { TILE_PX } from '../../game/render/tileArt';
 import type { Position } from '../../game/types';
 import { blockedByMonsters, useAutoTravel } from '../../hooks/useAutoTravel';
+import { publishTravelTarget, useTravelRequests } from '../../hooks/travelChannel';
 
 // Transparent layer over the map that turns clicks/taps into click-to-travel,
 // and draws the hover route preview and the active destination marker. It
@@ -14,6 +15,20 @@ export function TravelLayer() {
   const [hover, setHover] = useState<Position | null>(null);
   const { dungeon, visibility } = state;
   const player = state.entities[state.playerId];
+
+  // Minimap clicks are rough, so snap them to the nearest tile we can reach.
+  useTravelRequests(
+    useCallback(
+      (pos: Position) => {
+        const spot = nearestReachable(dungeon, visibility, player.pos, pos, blockedByMonsters(state));
+        if (spot) travelTo(spot);
+      },
+      [dungeon, visibility, player.pos, state, travelTo],
+    ),
+  );
+
+  useEffect(() => publishTravelTarget(target), [target]);
+  useEffect(() => () => publishTravelTarget(null), []);
 
   const tileAt = (event: MouseEvent<HTMLDivElement>): Position => {
     // getBoundingClientRect includes the camera's zoom/pan transform, so dividing

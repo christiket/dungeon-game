@@ -537,3 +537,7 @@ button.hud-slot:active {
   outline: 2px solid var(--hud-xp);
   outline-offset: 1px;
 }
+
+.hud-minimap canvas {
+  cursor: pointer;
+}

@@ -1,25 +1,32 @@
-// One shared 30fps clock for everything that glides (camera, entity moves,
-// screen kick). Pixel games read better at a lower, steady frame rate than
-// at a buttery 60, so motion advances in whole 1/30s frames.
+// Shared animation clocks.
+//  - onTick: every display frame, with the elapsed time. Used for anything
+//    that moves the whole view (camera pan, character glide): panning the
+//    screen at a low frame rate judders and is hard on the eyes.
+//  - FPS / FRAME_MS: the chunky 30fps cadence kept for short pixel effects
+//    (e.g. the hit shake), where a stepped look suits the art.
 export const FPS = 30;
 export const FRAME_MS = 1000 / FPS;
 
-type Tick = () => void;
+type Tick = (dt: number) => void;
 const subscribers = new Set<Tick>();
 let raf = 0;
 let last = 0;
 
 function loop(time: number) {
   raf = requestAnimationFrame(loop);
-  // Small tolerance so a 60Hz display lands on every 2nd frame, 120Hz on every 4th.
-  if (time - last < FRAME_MS - 2) return;
+  // Seconds since the last frame; capped so a background tab coming back
+  // doesn't fling everything across the map in one frame.
+  const dt = last ? Math.min(0.1, (time - last) / 1000) : 1 / 60;
   last = time;
-  subscribers.forEach((tick) => tick());
+  subscribers.forEach((tick) => tick(dt));
 }
 
-export function onFrame(tick: Tick): () => void {
+export function onTick(tick: Tick): () => void {
   subscribers.add(tick);
-  if (!raf) raf = requestAnimationFrame(loop);
+  if (!raf) {
+    last = 0;
+    raf = requestAnimationFrame(loop);
+  }
   return () => {
     subscribers.delete(tick);
     if (subscribers.size === 0 && raf) {
@@ -29,8 +36,25 @@ export function onFrame(tick: Tick): () => void {
   };
 }
 
-// Eases `from` toward `to`, snapping once it's close enough to stop.
-export function approach(from: number, to: number, rate: number, snap: number): number {
-  const next = from + (to - from) * rate;
-  return Math.abs(to - next) < snap ? to : next;
+// Critically damped spring toward `target` (a la Unity's SmoothDamp): starts
+// gently, never overshoots, and settles smoothly instead of creeping.
+export function smoothDamp(
+  current: number,
+  target: number,
+  velocity: { v: number },
+  smoothTime: number,
+  dt: number,
+): number {
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (velocity.v + omega * change) * dt;
+  velocity.v = (velocity.v - omega * temp) * decay;
+  let out = target + (change + temp) * decay;
+  if (target - current > 0 === out > target) {
+    out = target;
+    velocity.v = 0;
+  }
+  return out;
 }

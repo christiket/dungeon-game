@@ -62,3 +62,40 @@ function rebuild(cameFrom: Map<string, string | null>, goal: string): Position[]
   path.reverse();
   return path.slice(1); // drop the starting tile
 }
+
+// For rough clicks (the minimap): the explored tile the player can actually
+// walk to that lies closest to `near`. Clicking into a wall, a gap or fog
+// still sends you to the nearest reachable spot in that direction. Ties go
+// to the tile with the shorter walk. Returns null if nowhere else is reachable.
+export function nearestReachable(
+  dungeon: DungeonLevel,
+  visibility: Visibility[][],
+  from: Position,
+  near: Position,
+  blocked: ReadonlySet<string> = new Set(),
+): Position | null {
+  const seen = new Set([keyOf(from.x, from.y)]);
+  const queue: Position[] = [from];
+  let best: Position | null = null;
+  let bestDist = Infinity;
+
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (head > 0) {
+      const d = (current.x - near.x) ** 2 + (current.y - near.y) ** 2;
+      if (d < bestDist) {
+        bestDist = d;
+        best = current;
+      }
+    }
+    for (const { dx, dy } of STEPS) {
+      const nx = current.x + dx;
+      const ny = current.y + dy;
+      const k = keyOf(nx, ny);
+      if (seen.has(k) || blocked.has(k) || !isTravelable(dungeon, visibility, nx, ny)) continue;
+      seen.add(k);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return best;
+}

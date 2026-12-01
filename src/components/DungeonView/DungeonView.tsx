@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useRef } from 'react';
 import { useGameState } from '../../context/GameContext';
 import { getDepthTier } from '../../game/depthTier';
 import { TILE_PX } from '../../game/render/tileArt';
@@ -11,6 +11,7 @@ import { Skull } from './Skull';
 import { EntityLayer } from './EntityLayer';
 import { TravelLayer } from './TravelLayer';
 import { FootstepLayer } from './FootstepLayer';
+import { useGlide } from './useGlide';
 import './DungeonView.css';
 
 export function DungeonView() {
@@ -20,14 +21,8 @@ export function DungeonView() {
   const torches = useMemo(() => computeTorches(dungeon, depth), [dungeon, depth]);
   const skulls = useMemo(() => computeSkulls(dungeon, depth), [dungeon, depth]);
 
-  const vignetteX = ((player.pos.x + 0.5) / dungeon.width) * 100;
-  const vignetteY = ((player.pos.y + 0.5) / dungeon.height) * 100;
-
   return (
-    <div
-      className={`dungeon-view dungeon-tier-${tier}`}
-      style={{ '--vignette-x': `${vignetteX}%`, '--vignette-y': `${vignetteY}%` } as CSSProperties}
-    >
+    <div className={`dungeon-view dungeon-tier-${tier}`}>
       <div
         className="dungeon-grid"
         style={{
@@ -75,7 +70,29 @@ export function DungeonView() {
       <div className="entity-layer" style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}>
         <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} lastHit={lastHit} lastPickup={lastPickup} />
       </div>
+      <PlayerLight x={player.pos.x} y={player.pos.y} width={dungeon.width} height={dungeon.height} />
       <TravelLayer />
+    </div>
+  );
+}
+
+// Matches .dungeon-view padding.
+const PAD = 12;
+
+// The light pool around the knight. Twice the map's size so it covers the
+// whole floor from anywhere, centred on the knight and gliding with them.
+function PlayerLight({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useGlide(ref, x, y);
+  const w = (width * TILE_PX + PAD * 2) * 2;
+  const h = (height * TILE_PX + PAD * 2) * 2;
+  return (
+    <div className="vignette-clip" aria-hidden="true">
+      <div
+        ref={ref}
+        className="vignette-light"
+        style={{ width: w, height: h, left: PAD + TILE_PX / 2 - w / 2, top: PAD + TILE_PX / 2 - h / 2 }}
+      />
     </div>
   );
 }

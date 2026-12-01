@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPath } from '../game/pathfinding';
+import { findPath, nearestReachable } from '../game/pathfinding';
 import type { DungeonLevel, Visibility } from '../game/types';
 
 // Builds a tiny dungeon from an ASCII map: '#' wall, '.' floor, '?' floor that
@@ -64,5 +64,30 @@ describe('findPath', () => {
   it('rejects walls as destinations', () => {
     const { dungeon, visibility } = fromAscii(['###', '#.#', '###']);
     expect(findPath(dungeon, visibility, { x: 1, y: 1 }, { x: 0, y: 0 })).toBeNull();
+  });
+});
+
+describe('nearestReachable', () => {
+  const { dungeon, visibility } = fromAscii([
+    '#########',
+    '#...#...#',
+    '#...#...#',
+    '#.......#',
+    '#####?###',
+    '#???????#',
+    '#########',
+  ]);
+
+  it('snaps a click on a wall to the closest walkable tile', () => {
+    expect(nearestReachable(dungeon, visibility, { x: 1, y: 1 }, { x: 4, y: 1 })).toEqual({ x: 3, y: 1 });
+  });
+
+  it('heads toward unexplored areas by stopping at the explored edge', () => {
+    expect(nearestReachable(dungeon, visibility, { x: 1, y: 1 }, { x: 7, y: 5 })).toEqual({ x: 7, y: 3 });
+  });
+
+  it('skips blocked tiles and returns null when boxed in', () => {
+    const blocked = new Set(['2,1', '1,2']);
+    expect(nearestReachable(dungeon, visibility, { x: 1, y: 1 }, { x: 2, y: 1 }, blocked)).toBeNull();
   });
 });

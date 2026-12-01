@@ -1,17 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGameState } from '../context/GameContext';
 import { frameFor, type CameraFrame } from '../game/render/camera';
-import { FRAME_MS, approach, onFrame } from '../game/render/ticker';
+import { FRAME_MS, onTick, smoothDamp } from '../game/render/ticker';
 import { useCameraMode } from './cameraMode';
 
-// Share of the remaining distance the camera covers per 1/30s frame. Lower
-// than the knight's glide, so the view trails slightly and never jerks.
-const FOLLOW_RATE = 0.22;
+// How long the camera takes to catch up (seconds). A soft spring: it eases
+// in, eases out, and never overshoots.
+const PAN_TIME = 0.35;
+const ZOOM_TIME = 0.3;
+// Dead zone, in tiles from the screen center: the knight can wander this far
+// before the camera moves at all, so single steps don't shift the whole view.
+const DEAD_X = 2;
+const DEAD_Y = 1.5;
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-// Two modes (see cameraMode.ts): a close-up that trails the knight, easing to
-// a stop at the map edges, or a fixed whole-floor view. Switching modes eases
+// Two modes (see cameraMode.ts): a close-up that trails the knight with a
+// dead zone and a soft spring, stopping at the map edges, or a fixed whole-floor view. Switching modes eases
 // between the two. It also plays the hit-impact kick on every blow.
 export function Camera({ children }: { children: ReactNode }) {
   const { entities, playerId, dungeon, depth, lastHit } = useGameState();
@@ -32,37 +37,57 @@ export function Camera({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, []);
 
-  const target = frameFor(mode, size, dungeon, player.pos);
-  const targetRef = useRef(target);
-  targetRef.current = target;
+  // Everything the per-frame loop needs, refreshed on each render.
+  const live = useRef({ mode, size, dungeon, pos: player.pos });
+  live.current = { mode, size, dungeon, pos: player.pos };
+
+  const focus = useRef({ x: player.pos.x, y: player.pos.y });
   const current = useRef<CameraFrame | null>(null);
+  const velocity = useRef({ tx: { v: 0 }, ty: { v: 0 }, zoom: { v: 0 } });
 
   const apply = () => {
     const el = trackRef.current;
     const c = current.current;
-    if (el && c) el.style.transform = `translate(${Math.round(c.tx)}px, ${Math.round(c.ty)}px) scale(${c.zoom})`;
+    if (!el || !c) return;
+    // Snap to whole device pixels so tiles stay crisp while panning.
+    const dpr = window.devicePixelRatio || 1;
+    const px = (n: number) => Math.round(n * dpr) / dpr;
+    el.style.transform = `translate(${px(c.tx)}px, ${px(c.ty)}px) scale(${c.zoom})`;
+  };
+
+  const targetFrame = () => {
+    const { mode: m, size: sz, dungeon: d, pos } = live.current;
+    // Drag the focus point only as far as needed to keep the knight inside
+    // the dead zone.
+    const f = focus.current;
+    f.x = Math.min(pos.x + DEAD_X, Math.max(pos.x - DEAD_X, f.x));
+    f.y = Math.min(pos.y + DEAD_Y, Math.max(pos.y - DEAD_Y, f.y));
+    return frameFor(m, sz, d, f);
   };
 
   // Snap (no glide) on first show, on a new floor, and on window resize.
   useLayoutEffect(() => {
-    current.current = { ...targetRef.current };
+    focus.current = { x: player.pos.x, y: player.pos.y };
+    current.current = targetFrame();
+    velocity.current = { tx: { v: 0 }, ty: { v: 0 }, zoom: { v: 0 } };
     apply();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [depth, size.w, size.h]);
 
   useEffect(
     () =>
-      onFrame(() => {
+      onTick((dt) => {
         const c = current.current;
-        const t = targetRef.current;
         if (!c) return;
+        const t = targetFrame();
         if (c.tx === t.tx && c.ty === t.ty && c.zoom === t.zoom) return;
         if (reducedMotion()) {
-          current.current = { ...t };
+          current.current = t;
         } else {
-          c.tx = approach(c.tx, t.tx, FOLLOW_RATE, 1.5);
-          c.ty = approach(c.ty, t.ty, FOLLOW_RATE, 1.5);
-          c.zoom = approach(c.zoom, t.zoom, FOLLOW_RATE, 0.004);
+          const v = velocity.current;
+          c.tx = smoothDamp(c.tx, t.tx, v.tx, PAN_TIME, dt);
+          c.ty = smoothDamp(c.ty, t.ty, v.ty, PAN_TIME, dt);
+          c.zoom = smoothDamp(c.zoom, t.zoom, v.zoom, ZOOM_TIME, dt);
         }
         apply();
       }),
