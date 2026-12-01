@@ -162,3 +162,177 @@
   color: #d7d7e0;
   text-shadow: 0 2px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.6);
 }
+
+/* ---------- Combat feedback ---------- */
+
+/* Floating damage number over whatever the player just hit. Sits above the
+   vignette (z-index 3) so it stays crisp even at the edge of the light. */
+.damage-popup {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff4d6;
+  -webkit-text-stroke: 1px #1a0c05;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 0 #1a0c05,
+    0 0 8px rgba(255, 170, 60, 0.7);
+  /* Starts a beat after the slash so the swing lands first, then the number. */
+  animation: damage-float 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) 70ms both;
+}
+
+/* Killing blow: bigger, hotter color. */
+.damage-popup.is-kill {
+  font-size: 32px;
+  color: #ffcf4a;
+  text-shadow:
+    0 2px 0 #1a0c05,
+    0 0 12px rgba(255, 90, 40, 0.9);
+}
+
+@keyframes damage-float {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1.35);
+  }
+  30% {
+    transform: translateY(-24px) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1);
+  }
+}
+
+/* Brief white flash + knockback shake on the monster that was hit. */
+.entity-hit {
+  display: inline-block;
+  animation: entity-hit 0.3s ease-out;
+}
+
+@keyframes entity-hit {
+  0% {
+    filter: brightness(3) saturate(0);
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(3px);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+  100% {
+    filter: none;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .damage-popup {
+    animation-name: damage-fade;
+  }
+  .entity-hit {
+    animation: none;
+  }
+}
+
+@keyframes damage-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Click-to-travel ---------- */
+
+/* Sits over the whole grid to receive clicks/taps; the vignette (::after,
+   z-index 3) has pointer-events: none so it doesn't swallow them. */
+.travel-layer {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  cursor: default;
+}
+
+.travel-layer.is-travelable {
+  cursor: pointer;
+}
+
+.travel-layer > div {
+  position: absolute;
+  pointer-events: none;
+}
+
+.travel-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(255, 240, 200, 0.55);
+  box-shadow: 0 0 4px rgba(255, 220, 150, 0.6);
+}
+
+.travel-hover {
+  border: 2px solid rgba(255, 240, 200, 0.75);
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(255, 220, 150, 0.4), inset 0 0 6px rgba(255, 220, 150, 0.25);
+}
+
+.travel-hover.is-unreachable {
+  border-color: rgba(255, 110, 110, 0.6);
+  box-shadow: none;
+}
+
+/* Destination marker while travelling: a pulsing ring. */
+.travel-target {
+  border: 2px solid #ffd76a;
+  border-radius: 50%;
+  transform: scale(0.8);
+  box-shadow: 0 0 10px rgba(255, 215, 106, 0.7);
+  animation: travel-target-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes travel-target-pulse {
+  50% {
+    transform: scale(0.55);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-target {
+    animation: none;
+  }
+}
+
+/* Wrapper for a monster/item's art inside its entity slot; carries the
+   hit-flash animation so it applies to sprites and glyph fallbacks alike. */
+.entity-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

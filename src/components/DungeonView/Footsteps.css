@@ -1,0 +1,126 @@
+/* Footstep puffs: a soft fog bloom at the feet plus three crisp pixel specks
+   that scatter and fade. Sits under entities so the knight walks "through"
+   the dust rather than behind it. */
+
+.footstep-layer {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  pointer-events: none;
+}
+
+.footstep {
+  position: absolute;
+  /* Lifetime of the whole puff; removal is keyed off this animation ending. */
+  animation: footstep-life 0.7s linear forwards;
+}
+
+@keyframes footstep-life {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Feet sit near the bottom of the tile. */
+.footstep-fog,
+.footstep-speck {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+}
+
+.footstep-fog {
+  width: 22px;
+  height: 10px;
+  margin: -5px 0 0 -11px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(240, 242, 250, 0.85) 0%,
+    rgba(215, 220, 235, 0.45) 40%,
+    rgba(200, 205, 220, 0.12) 65%,
+    transparent 75%
+  );
+  /* Faint contact shadow so the puff still reads on light stone floors. */
+  box-shadow: 0 3px 4px -2px rgba(0, 0, 0, 0.35);
+  animation: footstep-fog 0.7s ease-out forwards;
+}
+
+@keyframes footstep-fog {
+  0% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--sx) + var(--kx)), calc(var(--sy) + var(--ky) - 3px)) scale(1.6, 1.3);
+  }
+}
+
+/* Crisp 2px square specks — pixel-art dust, no blur. */
+.footstep-speck {
+  width: 3px;
+  height: 3px;
+  margin: -1px 0 0 -1px;
+  background: rgba(245, 247, 255, 0.95);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  image-rendering: pixelated;
+  animation: footstep-speck 0.5s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+.footstep-speck-a {
+  --ox: -8px;
+  --oy: -5px;
+}
+.footstep-speck-b {
+  --ox: 7px;
+  --oy: -6px;
+  animation-delay: 0.04s;
+}
+.footstep-speck-c {
+  --ox: 1px;
+  --oy: -10px;
+  width: 2px;
+  height: 2px;
+  animation-delay: 0.08s;
+}
+.footstep-speck-d {
+  --ox: -4px;
+  --oy: -11px;
+  width: 2px;
+  height: 2px;
+  animation-delay: 0.06s;
+}
+.footstep-speck-e {
+  --ox: 10px;
+  --oy: -2px;
+  width: 2px;
+  height: 2px;
+  animation-delay: 0.02s;
+}
+
+@keyframes footstep-speck {
+  0% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy));
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+      calc(var(--sx) + var(--kx) + var(--ox)),
+      calc(var(--sy) + var(--ky) + var(--oy))
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footstep-speck {
+    display: none;
+  }
+}

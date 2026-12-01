@@ -48,8 +48,8 @@ export const KNIGHT_FRAME_PX: Record<PlayerState, number> = {
   dead: GRID_W.dead * PIXEL,
 };
 
-type Cell = string | null;
-type Grid = Cell[][];
+export type Cell = string | null;
+export type Grid = Cell[][];
 
 function emptyGrid(w: number, h: number): Grid {
   return Array.from({ length: h }, () => Array.from({ length: w }, () => null as Cell));
@@ -68,7 +68,7 @@ function fillRect(grid: Grid, x: number, y: number, w: number, h: number, color:
 // Dilates a 1px outline around whatever silhouette has already been drawn —
 // applied once per finished frame instead of authored by hand per pose.
 // Without it the knight disappears into unlit tiles.
-function addOutline(grid: Grid, outlineColor: string) {
+export function addOutline(grid: Grid, outlineColor: string) {
   const h = grid.length;
   const w = grid[0].length;
   const additions: Array<[number, number]> = [];
@@ -87,7 +87,7 @@ function addOutline(grid: Grid, outlineColor: string) {
   for (const [row, col] of additions) grid[row][col] = outlineColor;
 }
 
-function buildStripSvg(frames: Grid[], frameW: number, frameH: number): string {
+export function buildStripSvg(frames: Grid[], frameW: number, frameH: number): string {
   let rects = '';
   frames.forEach((grid, frameIndex) => {
     const originX = frameIndex * frameW * PIXEL;
@@ -104,7 +104,7 @@ function buildStripSvg(frames: Grid[], frameW: number, frameH: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
-function toDataUri(svg: string): string {
+export function toDataUri(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 

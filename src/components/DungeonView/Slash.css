@@ -1,0 +1,146 @@
+/* Melee slash: a crescent blade wiped in along its length (top → bottom) by
+   an animated mask, then retracted the same way so it reads as one fast,
+   sweeping stroke. ~320ms total — snappy enough to never slow play down. */
+
+.slash {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+  /* Thin dark halo so the white blade stays crisp on light stone floors. */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.55));
+}
+
+/* Mask stroke: a dash the length of the spine travels along it.
+   offset 100 → 0 draws the blade in from the top; 0 → -100 pulls the
+   trailing end off toward the bottom. */
+.slash-sweep {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: slash-sweep 0.32s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+@keyframes slash-sweep {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  /* Fast in: the swing itself. */
+  40% {
+    stroke-dashoffset: 0;
+  }
+  /* Brief hold at full length so the shape registers. */
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+.slash-core {
+  fill: #ffffff;
+}
+
+.slash-rim {
+  fill: #7fe3ff;
+}
+
+.slash-glow {
+  fill: #5fd0ff;
+  opacity: 0.75;
+}
+
+.slash.is-kill .slash-rim,
+.slash.is-kill .slash-glow {
+  fill: #ffcf5a;
+}
+
+/* Thin trailing speed lines, drawn the same way but thinner and later. */
+.slash-streak {
+  fill: none;
+  stroke: rgba(220, 245, 255, 0.85);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: slash-streak 0.26s ease-out both;
+}
+
+@keyframes slash-streak {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* Impact sparks: short rays that shoot out and vanish. */
+.slash-sparks line {
+  stroke: #e6fbff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: slash-spark 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.slash.is-kill .slash-sparks line {
+  stroke: #ffe7a3;
+  stroke-width: 3;
+}
+
+@keyframes slash-spark {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* Killing blow: the crossing second blade follows a beat behind the first,
+   forming the X. */
+.slash-blade-b .slash-sweep,
+.slash-blade-b .slash-streak {
+  animation-delay: 0.09s;
+}
+
+.slash.is-kill {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slash-sweep {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .slash {
+    animation: slash-fade 0.3s ease-out forwards;
+  }
+  .slash-streak,
+  .slash-sparks {
+    display: none;
+  }
+}
+
+@keyframes slash-fade {
+  to {
+    opacity: 0;
+  }
+}

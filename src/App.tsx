@@ -3,7 +3,6 @@ import { GameProvider, useGameState } from './context/GameContext';
 import { useKeyboardInput } from './hooks/useKeyboardInput';
 import { DungeonView } from './components/DungeonView/DungeonView';
 import { StatsPanel } from './components/HUD/StatsPanel';
-import { MessageLog } from './components/HUD/MessageLog';
 import { InventoryPanel } from './components/HUD/InventoryPanel';
 import { LevelSelect } from './components/HUD/LevelSelect';
 import { MainMenuScreen } from './components/screens/MainMenuScreen';
@@ -47,9 +46,6 @@ function GameScreen() {
         </div>
         <div className="hud-top-right">
           <LevelSelect />
-        </div>
-        <div className="hud-bottom-left">
-          <MessageLog />
         </div>
         <div className="hud-bottom-center">
           <InventoryPanel />

@@ -1,0 +1,122 @@
+.sprite {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sprite-img,
+.sprite-strip {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* Soft contact shadow under feet / under a floating item. */
+.sprite-shadow {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45), transparent 70%);
+}
+
+/* ---------- Monsters ---------- */
+
+.monster-sprite.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.sprite-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sprite-strip {
+  width: calc(100% * var(--frames));
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: sprite-idle 0.9s steps(var(--frames)) infinite;
+}
+
+/* steps(n) with jump-end shows frames 0..n-1 and never the end value, so
+   travelling the full strip width lands exactly on each frame. */
+@keyframes sprite-idle {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- Ground items ---------- */
+
+.item-float {
+  position: absolute;
+  inset: 0;
+  animation: item-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes item-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Shadow tightens as the item rises. */
+.item-sprite .sprite-shadow {
+  animation: item-shadow 1.6s ease-in-out infinite;
+  animation-delay: inherit;
+}
+
+@keyframes item-shadow {
+  50% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+}
+
+/* A thin diagonal shine that sweeps across the item every couple of
+   seconds, masked to the sprite's own silhouette. */
+.item-glint {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--glint-mask) center / 100% 100% no-repeat;
+  mask: var(--glint-mask) center / 100% 100% no-repeat;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    transparent 40%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: item-glint 2.4s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+@keyframes item-glint {
+  0%,
+  60% {
+    background-position: 100% 0;
+  }
+  85%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite-strip,
+  .item-float,
+  .item-sprite .sprite-shadow,
+  .item-glint {
+    animation: none;
+  }
+}

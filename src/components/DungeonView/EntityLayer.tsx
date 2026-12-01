@@ -1,15 +1,26 @@
-import type { Entity, Position, Visibility } from '../../game/types';
+import type { Entity, HitEvent, Position, Visibility } from '../../game/types';
 import type { Torch } from '../../game/render/torches';
 import { TILE_PX } from '../../game/render/tileArt';
 import { computeTileLight } from '../../game/render/lighting';
 import { KnightSprite } from './KnightSprite';
 import { TileLightOverlay } from './TileLightOverlay';
+import { SlashEffect } from './SlashEffect';
+import { GroundItemSprite, MonsterSprite } from './Sprites';
+import { itemSprite, monsterSprite } from '../../game/render/spriteArt';
+
+// Stable small number from an entity id, used to desync idle animations.
+function hashId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
 
 interface EntityLayerProps {
   entities: Record<string, Entity>;
   visibility: Visibility[][];
   playerPos: Position;
   torches: Torch[];
+  lastHit?: HitEvent;
 }
 
 // Entities live in their own layer, painted after the whole tile grid (and
@@ -20,7 +31,7 @@ interface EntityLayerProps {
 // prop regardless of position. Depth-sorted walk-behind-tall-objects would
 // need this layer to interleave with the grid by row instead — a bigger
 // change to revisit if the simple version doesn't look right.
-export function EntityLayer({ entities, visibility, playerPos, torches }: EntityLayerProps) {
+export function EntityLayer({ entities, visibility, playerPos, torches, lastHit }: EntityLayerProps) {
   return (
     <>
       {Object.values(entities).map((entity) => {
@@ -41,14 +52,38 @@ export function EntityLayer({ entities, visibility, playerPos, torches }: Entity
                 animKey={entity.animKey ?? 0}
               />
             ) : (
-              <span className="tile-glyph" style={entity.color ? { color: entity.color } : undefined}>
-                {entity.glyph}
-              </span>
+              <div
+                // Re-keying on each hit restarts the flash animation.
+                key={lastHit?.targetId === entity.id ? `hit-${lastHit.key}` : 'idle'}
+                className={`entity-art${lastHit?.targetId === entity.id ? ' entity-hit' : ''}`}
+              >
+                {entity.groundItem && itemSprite(entity.groundItem.name) ? (
+                  <GroundItemSprite name={entity.groundItem.name} seed={hashId(entity.id)} />
+                ) : !entity.groundItem && monsterSprite(entity.name) ? (
+                  <MonsterSprite name={entity.name} faceLeft={playerPos.x < entity.pos.x} />
+                ) : (
+                  // No art for this one yet — fall back to its glyph.
+                  <span className="tile-glyph" style={entity.color ? { color: entity.color } : undefined}>
+                    {entity.glyph}
+                  </span>
+                )}
+              </div>
             )}
             <TileLightOverlay light={light} />
           </div>
         );
       })}
+      {lastHit && <SlashEffect key={`slash-${lastHit.key}`} hit={lastHit} />}
+      {lastHit && (
+        <div
+          key={`dmg-${lastHit.key}`}
+          className={`damage-popup${lastHit.killed ? ' is-kill' : ''}`}
+          style={{ left: lastHit.pos.x * TILE_PX, top: lastHit.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
+          aria-hidden="true"
+        >
+          {lastHit.amount}
+        </div>
+      )}
     </>
   );
 }

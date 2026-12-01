@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Tile as TileData, Visibility } from '../../game/types';
 import type { TileLight } from '../../game/render/lighting';
 import { TALL_PX_H, floorTexture, wallTexture, stairsTexture } from '../../game/render/obliqueTileset';
@@ -19,7 +20,7 @@ interface TileProps {
   floorW?: boolean;
 }
 
-export function Tile({ tile, visibility, x, y, tier, light, edgeShadow, floorN, floorS, floorE, floorW }: TileProps) {
+function TileImpl({ tile, visibility, x, y, tier, light, edgeShadow, floorN, floorS, floorE, floorW }: TileProps) {
   if (visibility === 'unseen') {
     return <div className="tile tile-unseen" />;
   }
@@ -47,3 +48,32 @@ export function Tile({ tile, visibility, x, y, tier, light, edgeShadow, floorN, 
     </div>
   );
 }
+
+// The grid has ~1,500 tiles and every player step re-renders DungeonView, but
+// only the handful near the player actually change (visibility/light). Skipping
+// the rest keeps each step cheap, which is what lets click-to-travel run fast.
+// `light` is a fresh object per render, so compare it by value.
+export const Tile = memo(TileImpl, (a, b) => {
+  const la = a.light;
+  const lb = b.light;
+  const sameLight =
+    la === lb ||
+    (la !== undefined &&
+      lb !== undefined &&
+      la.shadowAlpha === lb.shadowAlpha &&
+      la.glowAlpha === lb.glowAlpha &&
+      la.glowColor === lb.glowColor);
+  return (
+    sameLight &&
+    a.tile === b.tile &&
+    a.visibility === b.visibility &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.tier === b.tier &&
+    a.edgeShadow === b.edgeShadow &&
+    a.floorN === b.floorN &&
+    a.floorS === b.floorS &&
+    a.floorE === b.floorE &&
+    a.floorW === b.floorW
+  );
+});

@@ -9,10 +9,12 @@ import { Tile } from './Tile';
 import { Torch } from './Torch';
 import { Skull } from './Skull';
 import { EntityLayer } from './EntityLayer';
+import { TravelLayer } from './TravelLayer';
+import { FootstepLayer } from './FootstepLayer';
 import './DungeonView.css';
 
 export function DungeonView() {
-  const { dungeon, visibility, entities, depth, playerId } = useGameState();
+  const { dungeon, visibility, entities, depth, playerId, lastHit } = useGameState();
   const tier = getDepthTier(depth);
   const player = entities[playerId];
   const torches = useMemo(() => computeTorches(dungeon, depth), [dungeon, depth]);
@@ -69,9 +71,11 @@ export function DungeonView() {
           <Torch key={`torch-${torch.x}-${torch.y}`} torch={torch} visibility={visibility[torch.y][torch.x]} />
         ))}
       </div>
+      <FootstepLayer playerPos={player.pos} depth={depth} />
       <div className="entity-layer" style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}>
-        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} />
+        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} lastHit={lastHit} />
       </div>
+      <TravelLayer />
     </div>
   );
 }

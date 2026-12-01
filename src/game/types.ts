@@ -111,6 +111,16 @@ export interface RunHistoryEntry {
   date: string;
 }
 
+// The player's most recent hit, for the floating damage number. `key` is
+// unique per hit so the popup animation replays even for repeat damage values.
+export interface HitEvent {
+  key: number;
+  targetId: EntityId;
+  pos: Position;
+  amount: number;
+  killed: boolean;
+}
+
 export interface GameState {
   status: GameStatus;
   seed: number;
@@ -122,4 +132,5 @@ export interface GameState {
   entities: Record<EntityId, Entity>;
   playerId: EntityId;
   log: string[];
+  lastHit?: HitEvent;
 }

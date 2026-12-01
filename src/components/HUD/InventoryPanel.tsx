@@ -1,6 +1,13 @@
 import { useGameDispatch, useGameState } from '../../context/GameContext';
 import type { Item } from '../../game/types';
 import { ArmorIcon, ItemKindIcon, SwordIcon } from './Icons';
+import { ItemIcon } from '../DungeonView/Sprites';
+import { itemSprite } from '../../game/render/spriteArt';
+
+// Pixel art when the item has it, otherwise the generic kind icon.
+function ItemArt({ item, size }: { item: Item; size: number }) {
+  return itemSprite(item.name) ? <ItemIcon name={item.name} size={size} /> : <ItemKindIcon kind={item.kind} size={size * 0.6} />;
+}
 
 export const HOTBAR_SLOTS = 8;
 
@@ -28,7 +35,7 @@ function EquipSlot({ item, kind }: { item?: Item; kind: 'weapon' | 'armor' }) {
       title={item ? `${label}: ${item.name} (${describe(item)})` : `${label}: none equipped`}
       style={item ? { color: item.color } : undefined}
     >
-      {item ? <ItemKindIcon kind={item.kind} size={22} /> : <Fallback size={20} />}
+      {item ? <ItemArt item={item} size={40} /> : <Fallback size={20} />}
       <span className="hud-slot-tag">{kind === 'weapon' ? 'WPN' : 'ARM'}</span>
     </div>
   );
@@ -63,7 +70,7 @@ export function InventoryPanel() {
               aria-label={`${item.name}, slot ${i + 1}`}
               onClick={() => dispatch({ type: 'USE_ITEM', itemId: item.id })}
             >
-              <ItemKindIcon kind={item.kind} size={22} />
+              <ItemArt item={item} size={40} />
               <span className="hud-slot-key">{i + 1}</span>
             </button>
           ) : (

@@ -175,12 +175,20 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
   const targetY = player.pos.y + direction.dy;
 
   const monster = findMonsterAt(entities, targetX, targetY);
+  let lastHit: GameState['lastHit'];
 
   if (monster) {
     const rng = new Rng(state.rngState + state.turns * 97 + 50);
     const damage = calculateDamage(player, monster, rng);
     log.push(`You hit the ${monster.name} for ${damage} damage.`);
     const remainingHp = monster.health!.hp - damage;
+    lastHit = {
+      key: (state.lastHit?.key ?? 0) + 1,
+      targetId: monster.id,
+      pos: { ...monster.pos },
+      amount: damage,
+      killed: remainingHp <= 0,
+    };
     const attackingPlayer: Entity = { ...player, facing, action: 'attack', animKey: (player.animKey ?? 0) + 1 };
 
     if (remainingHp <= 0) {
@@ -214,7 +222,7 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     entities = { ...entities, [player.id]: { ...player, facing } };
   }
 
-  let nextState: GameState = { ...state, entities, log, turns: state.turns + 1 };
+  let nextState: GameState = { ...state, entities, log, lastHit, turns: state.turns + 1 };
   nextState = resolveMonsterTurns(nextState);
 
   const currentPlayer = nextState.entities[nextState.playerId];
