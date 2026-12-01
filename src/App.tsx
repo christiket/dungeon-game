@@ -10,7 +10,9 @@ import { MainMenuScreen } from './components/screens/MainMenuScreen';
 import { GameOverScreen } from './components/screens/GameOverScreen';
 import { GameWonScreen } from './components/screens/GameWonScreen';
 import { HistoryScreen } from './components/screens/HistoryScreen';
+import { MapStage } from './components/MapStage';
 import './App.css';
+import './components/HUD/Hud.css';
 
 function GameScreen() {
   const state = useGameState();
@@ -36,13 +38,23 @@ function GameScreen() {
 
   return (
     <div className="game-layout">
-      <DungeonView />
-      <aside className="sidebar">
-        <StatsPanel />
-        <LevelSelect />
-        <InventoryPanel />
-        <MessageLog />
-      </aside>
+      <MapStage>
+        <DungeonView />
+      </MapStage>
+      <div className="hud">
+        <div className="hud-top-left">
+          <StatsPanel />
+        </div>
+        <div className="hud-top-right">
+          <LevelSelect />
+        </div>
+        <div className="hud-bottom-left">
+          <MessageLog />
+        </div>
+        <div className="hud-bottom-center">
+          <InventoryPanel />
+        </div>
+      </div>
     </div>
   );
 }

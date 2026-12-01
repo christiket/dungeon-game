@@ -15,6 +15,7 @@ const DIRECTIONS: Record<string, { dx: number; dy: number }> = {
 export function useKeyboardInput(): void {
   const state = useGameState();
   const dispatch = useGameDispatch();
+  const inventory = state.entities[state.playerId]?.inventory;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -30,10 +31,20 @@ export function useKeyboardInput(): void {
       if (event.key === '>' || event.key === 'Enter') {
         event.preventDefault();
         dispatch({ type: 'DESCEND' });
+        return;
+      }
+
+      // Number keys use the matching hotbar slot.
+      if (/^[1-9]$/.test(event.key)) {
+        const item = inventory?.[Number(event.key) - 1];
+        if (item) {
+          event.preventDefault();
+          dispatch({ type: 'USE_ITEM', itemId: item.id });
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [state.status, dispatch]);
+  }, [state.status, inventory, dispatch]);
 }

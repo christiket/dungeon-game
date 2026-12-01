@@ -1,0 +1,486 @@
+/* Full-screen game layout: the map is scaled to fit the viewport and the HUD
+   floats over it in the four corners, so nothing ever needs scrolling. */
+
+.game-layout {
+  --hud-bg: rgba(14, 14, 22, 0.78);
+  --hud-border: rgba(255, 255, 255, 0.08);
+  --hud-border-strong: rgba(255, 255, 255, 0.16);
+  --hud-text: #e8e6f0;
+  --hud-muted: #9a98ad;
+  --hud-hp: #e0475b;
+  --hud-hp-dark: #8a1f2e;
+  --hud-xp: #f2c14e;
+  --hud-xp-dark: #8a6416;
+  --hud-atk: #f0a35a;
+  --hud-def: #7fb0e0;
+  --hud-accent: #9d8cf0;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #11111b 0%, #07070b 75%);
+  color: var(--hud-text);
+  font-family: system-ui, sans-serif;
+}
+
+/* ---------- Map stage ---------- */
+
+.map-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-stage-content {
+  flex: none;
+  transform-origin: center center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  border-radius: 6px;
+}
+
+/* ---------- HUD shell ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud > div {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.hud-top-left {
+  top: 16px;
+  left: 16px;
+}
+
+.hud-top-right {
+  top: 16px;
+  right: 16px;
+}
+
+.hud-bottom-left {
+  bottom: 16px;
+  left: 16px;
+  /* Never wider than the gap beside the centered hotbar (~550px wide). */
+  max-width: min(360px, calc(50vw - 300px));
+  pointer-events: none !important;
+}
+
+.hud-bottom-center {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-panel {
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.hud button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Player stats ---------- */
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  width: 260px;
+}
+
+.hud-level-badge {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #3b3470, #1b1830);
+  border: 2px solid var(--hud-xp);
+  box-shadow: 0 0 12px rgba(242, 193, 78, 0.25);
+  line-height: 1;
+}
+
+.hud-level-label {
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  color: var(--hud-xp);
+  font-weight: 700;
+}
+
+.hud-level-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.hud-stats-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-bar-row svg {
+  flex: none;
+}
+
+.hud-icon-hp {
+  color: var(--hud-hp);
+}
+.hud-icon-xp {
+  color: var(--hud-xp);
+}
+.hud-icon-atk {
+  color: var(--hud-atk);
+}
+.hud-icon-def {
+  color: var(--hud-def);
+}
+.hud-icon-depth {
+  color: var(--hud-accent);
+}
+
+.hud-bar {
+  position: relative;
+  flex: 1;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--hud-border);
+  overflow: hidden;
+}
+
+.hud-bar-xp {
+  height: 8px;
+}
+
+.hud-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  transition: width 0.25s ease-out;
+}
+
+.hud-bar-hp .hud-bar-fill {
+  background: linear-gradient(to bottom, var(--hud-hp), var(--hud-hp-dark));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.hud-bar-xp .hud-bar-fill {
+  background: linear-gradient(to bottom, var(--hud-xp), var(--hud-xp-dark));
+}
+
+.hud-bar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.hud-bar-xp .hud-bar-text {
+  display: none;
+}
+
+.hud-bar-row:hover .hud-bar-xp {
+  height: 14px;
+}
+.hud-bar-row:hover .hud-bar-xp .hud-bar-text {
+  display: flex;
+}
+
+.hud-bar-low {
+  animation: hud-pulse 1s ease-in-out infinite;
+}
+
+@keyframes hud-pulse {
+  50% {
+    box-shadow: 0 0 10px rgba(224, 71, 91, 0.8);
+    border-color: rgba(224, 71, 91, 0.8);
+  }
+}
+
+.hud-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--hud-border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Location ---------- */
+
+.hud-location {
+  padding: 10px 12px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud-location-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-location-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.hud-depth-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-depth-pips .hud-pip {
+  flex: 1;
+  min-width: 26px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--hud-border);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--hud-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.hud-depth-pips .hud-pip:hover {
+  border-color: var(--hud-accent);
+  color: var(--hud-text);
+}
+
+.hud-depth-pips .hud-pip.is-past {
+  background: rgba(157, 140, 240, 0.12);
+  color: #c7bef5;
+}
+
+.hud-depth-pips .hud-pip.is-active {
+  background: var(--hud-accent);
+  border-color: var(--hud-accent);
+  color: #15122a;
+  box-shadow: 0 0 10px rgba(157, 140, 240, 0.5);
+}
+
+.hud-location-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--hud-muted);
+}
+
+.hud-turns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Hotbar ---------- */
+
+.hud-hotbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.hud-hotbar-group {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-hotbar-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--hud-border-strong);
+  margin: 4px 2px;
+}
+
+.hud-slot {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--hud-border-strong);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.3));
+  transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+}
+
+button.hud-slot:hover {
+  border-color: currentColor;
+  box-shadow: 0 0 12px -2px currentColor;
+  transform: translateY(-2px);
+}
+
+button.hud-slot:active {
+  transform: translateY(0);
+}
+
+.hud-slot.is-empty {
+  background: rgba(0, 0, 0, 0.3);
+  border-style: dashed;
+  border-color: var(--hud-border);
+  color: rgba(255, 255, 255, 0.18);
+}
+
+.hud-slot-equip {
+  border-color: rgba(242, 193, 78, 0.35);
+}
+
+.hud-slot-equip.is-empty {
+  border-style: solid;
+}
+
+.hud-slot-key,
+.hud-slot-tag {
+  position: absolute;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--hud-muted);
+}
+
+.hud-slot-key {
+  top: 3px;
+  left: 4px;
+}
+
+.hud-slot-tag {
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  letter-spacing: 0.06em;
+  font-size: 0.5rem;
+}
+
+.hud-hotbar-overflow {
+  font-size: 0.75rem;
+  color: var(--hud-muted);
+  padding: 0 4px;
+}
+
+/* ---------- Message log ---------- */
+
+.hud-log ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hud-log li {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(10, 10, 16, 0.6);
+  border-left: 2px solid rgba(255, 255, 255, 0.15);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  width: fit-content;
+  animation: hud-log-in 0.25s ease-out;
+}
+
+.hud-log li.is-danger {
+  color: #ff9aa6;
+  border-left-color: var(--hud-hp);
+}
+.hud-log li.is-attack {
+  color: #ffd08a;
+  border-left-color: var(--hud-atk);
+}
+.hud-log li.is-good {
+  color: #9fe3a6;
+  border-left-color: #4fbf63;
+}
+.hud-log li.is-loot {
+  color: #a9cdf2;
+  border-left-color: var(--hud-def);
+}
+
+@keyframes hud-log-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* ---------- Narrow screens ---------- */
+
+/* Not enough room beside the hotbar: stack the log above it instead. */
+@media (max-width: 1100px) {
+  .hud-bottom-left {
+    bottom: 92px;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+@media (max-width: 900px) {
+  .hud-stats {
+    width: 220px;
+  }
+  .hud-slot {
+    width: 38px;
+    height: 38px;
+  }
+  .hud-hotbar-group {
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-bar-low,
+  .hud-log li {
+    animation: none;
+  }
+}
