@@ -62,6 +62,12 @@ export interface Item {
   effect?: ItemEffect;
   attackBonus?: number;
   defenseBonus?: number;
+  // Consumables (potions/scrolls): how many are stacked in this slot.
+  // Missing means 1 (older saves).
+  count?: number;
+  // Gear (weapon/armor): how many duplicates have been fused into it.
+  // Shown as "+N"; each fuse raises the item's bonus. Missing means 0.
+  fuseLevel?: number;
 }
 
 export interface LevelComponent {
@@ -121,6 +127,14 @@ export interface HitEvent {
   killed: boolean;
 }
 
+// The most recent pickup, for the floating label over the player.
+export interface PickupEvent {
+  key: number;
+  pos: Position;
+  text: string;
+  tone: 'new' | 'stack' | 'fuse';
+}
+
 export interface GameState {
   status: GameStatus;
   seed: number;
@@ -133,4 +147,5 @@ export interface GameState {
   playerId: EntityId;
   log: string[];
   lastHit?: HitEvent;
+  lastPickup?: PickupEvent;
 }

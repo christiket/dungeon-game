@@ -9,6 +9,8 @@ import { getDepthTier } from './depthTier';
 // final level.
 const TIER_BASE_SCALE = [0.85, 1.3, 1.9, 2.4, 2.9, 3.4];
 
+export const ITEM_SPAWN_MULTIPLIER = 1.25;
+
 function difficultyScale(depth: number): number {
   return TIER_BASE_SCALE[getDepthTier(depth)];
 }
@@ -79,7 +81,8 @@ export function spawnItems(
   rng: Rng,
   occupied: Set<string>,
 ): Entity[] {
-  const count = rng.nextInt(2, 4);
+  // Base 2–4 items per floor, boosted 25% (→ 3–5) so exploring pays off.
+  const count = Math.round(rng.nextInt(2, 4) * ITEM_SPAWN_MULTIPLIER);
   const entities: Entity[] = [];
 
   for (let i = 0; i < count; i++) {

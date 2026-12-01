@@ -336,3 +336,108 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ---------- Pickup label ---------- */
+
+/* Floats up from the player's tile on pickup: white for a new item, pale
+   blue for a stack, gold with a pop for a fuse. Wider than the tile so the
+   text can run past it. */
+.pickup-popup {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f4f2ea;
+  -webkit-text-stroke: 3px #120c06;
+  paint-order: stroke fill;
+  animation: pickup-float 1.3s ease-out both;
+}
+
+.pickup-popup.is-stack {
+  color: #bfe3ff;
+}
+
+.pickup-popup.is-fuse {
+  font-size: 13px;
+  color: #ffd76a;
+  text-shadow: 0 0 10px rgba(255, 190, 60, 0.9);
+  animation-name: pickup-fuse;
+}
+
+@keyframes pickup-float {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-16px);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
+@keyframes pickup-fuse {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.4);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.4);
+  }
+  26% {
+    transform: translateY(-20px) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1);
+  }
+}
+
+/* Gold ring burst on the player when gear fuses. */
+.fuse-burst {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 2px solid #ffd76a;
+  box-shadow: 0 0 12px rgba(255, 200, 80, 0.8), inset 0 0 8px rgba(255, 200, 80, 0.6);
+  animation: fuse-burst 0.6s ease-out both;
+}
+
+@keyframes fuse-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickup-popup,
+  .pickup-popup.is-fuse {
+    animation-name: damage-fade;
+  }
+  .fuse-burst {
+    display: none;
+  }
+}

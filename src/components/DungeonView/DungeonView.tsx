@@ -14,7 +14,7 @@ import { FootstepLayer } from './FootstepLayer';
 import './DungeonView.css';
 
 export function DungeonView() {
-  const { dungeon, visibility, entities, depth, playerId, lastHit } = useGameState();
+  const { dungeon, visibility, entities, depth, playerId, lastHit, lastPickup } = useGameState();
   const tier = getDepthTier(depth);
   const player = entities[playerId];
   const torches = useMemo(() => computeTorches(dungeon, depth), [dungeon, depth]);
@@ -73,7 +73,7 @@ export function DungeonView() {
       </div>
       <FootstepLayer playerPos={player.pos} depth={depth} />
       <div className="entity-layer" style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}>
-        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} lastHit={lastHit} />
+        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} lastHit={lastHit} lastPickup={lastPickup} />
       </div>
       <TravelLayer />
     </div>

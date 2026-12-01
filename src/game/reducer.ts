@@ -7,12 +7,14 @@ import { spawnMonsters, spawnItems } from './spawn';
 import { calculateDamage } from './combat';
 import { decideMonsterMove } from './ai';
 import { grantXp, createLevelComponent } from './leveling';
-import { consumeItem, equipItem } from './items';
+import { ITEM_TEMPLATES, addItemToPlayer, consumeItem, equipItem, instantiateItem } from './items';
 import { MAX_DEPTH } from './depthTier';
 
 const MAP_WIDTH = 50;
 const MAP_HEIGHT = 30;
 const VIEW_RADIUS = 8;
+// Chance that a slain monster leaves an item behind on its tile.
+export const MONSTER_DROP_CHANCE = 0.25;
 
 function createPlayer(pos: { x: number; y: number }): Entity {
   return {
@@ -176,6 +178,9 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
 
   const monster = findMonsterAt(entities, targetX, targetY);
   let lastHit: GameState['lastHit'];
+  // Kept until the next pickup (not cleared per step) so the label can finish
+  // floating up even while auto-travel keeps moving the player.
+  let lastPickup = state.lastPickup;
 
   if (monster) {
     const rng = new Rng(state.rngState + state.turns * 97 + 50);
@@ -198,6 +203,22 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
       const rest = { ...entities };
       delete rest[monster.id];
       entities = { ...rest, [player.id]: leveledPlayer };
+
+      // Loot: sometimes the monster drops an item where it fell.
+      const lootRng = new Rng(state.rngState + state.turns * 97 + 77);
+      if (lootRng.nextBool(MONSTER_DROP_CHANCE) && !findGroundItemAt(entities, monster.pos.x, monster.pos.y)) {
+        const item = instantiateItem(lootRng.pick(ITEM_TEMPLATES));
+        const drop: Entity = {
+          id: `drop-${monster.id}`,
+          pos: { ...monster.pos },
+          glyph: item.glyph,
+          color: item.color,
+          name: item.name,
+          groundItem: item,
+        };
+        entities = { ...entities, [drop.id]: drop };
+        log.push(`The ${monster.name} drops a ${item.name}.`);
+      }
     } else {
       entities = {
         ...entities,
@@ -211,8 +232,16 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     entities = { ...entities, [player.id]: movedPlayer };
 
     if (groundItem?.groundItem) {
-      log.push(`You pick up a ${groundItem.groundItem.name}.`);
-      movedPlayer = { ...movedPlayer, inventory: [...(movedPlayer.inventory ?? []), groundItem.groundItem] };
+      // Duplicates stack (consumables) or fuse (gear) instead of taking a slot.
+      const pickup = addItemToPlayer(movedPlayer, groundItem.groundItem);
+      movedPlayer = pickup.player;
+      log.push(pickup.tone === 'fuse' ? `Fused! ${pickup.text}` : `You pick up a ${groundItem.groundItem.name}.`);
+      lastPickup = {
+        key: (state.lastPickup?.key ?? 0) + 1,
+        pos: { x: targetX, y: targetY },
+        text: pickup.text,
+        tone: pickup.tone,
+      };
       const rest = { ...entities };
       delete rest[groundItem.id];
       entities = { ...rest, [player.id]: movedPlayer };
@@ -222,7 +251,7 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     entities = { ...entities, [player.id]: { ...player, facing } };
   }
 
-  let nextState: GameState = { ...state, entities, log, lastHit, turns: state.turns + 1 };
+  let nextState: GameState = { ...state, entities, log, lastHit, lastPickup, turns: state.turns + 1 };
   nextState = resolveMonsterTurns(nextState);
 
   const currentPlayer = nextState.entities[nextState.playerId];

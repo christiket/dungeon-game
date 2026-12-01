@@ -1,4 +1,4 @@
-import type { Entity, HitEvent, Position, Visibility } from '../../game/types';
+import type { Entity, HitEvent, PickupEvent, Position, Visibility } from '../../game/types';
 import type { Torch } from '../../game/render/torches';
 import { TILE_PX } from '../../game/render/tileArt';
 import { computeTileLight } from '../../game/render/lighting';
@@ -21,6 +21,7 @@ interface EntityLayerProps {
   playerPos: Position;
   torches: Torch[];
   lastHit?: HitEvent;
+  lastPickup?: PickupEvent;
 }
 
 // Entities live in their own layer, painted after the whole tile grid (and
@@ -31,7 +32,7 @@ interface EntityLayerProps {
 // prop regardless of position. Depth-sorted walk-behind-tall-objects would
 // need this layer to interleave with the grid by row instead — a bigger
 // change to revisit if the simple version doesn't look right.
-export function EntityLayer({ entities, visibility, playerPos, torches, lastHit }: EntityLayerProps) {
+export function EntityLayer({ entities, visibility, playerPos, torches, lastHit, lastPickup }: EntityLayerProps) {
   return (
     <>
       {Object.values(entities).map((entity) => {
@@ -73,6 +74,28 @@ export function EntityLayer({ entities, visibility, playerPos, torches, lastHit 
           </div>
         );
       })}
+      {lastPickup?.tone === 'fuse' && (
+        <div
+          key={`burst-${lastPickup.key}`}
+          className="fuse-burst"
+          style={{ left: lastPickup.pos.x * TILE_PX, top: lastPickup.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
+        />
+      )}
+      {lastPickup && (
+        <div
+          key={`pickup-${lastPickup.key}`}
+          className={`pickup-popup is-${lastPickup.tone}`}
+          style={{
+            left: (lastPickup.pos.x - 2) * TILE_PX,
+            top: lastPickup.pos.y * TILE_PX,
+            width: TILE_PX * 5,
+            height: TILE_PX,
+          }}
+          aria-hidden="true"
+        >
+          {lastPickup.text}
+        </div>
+      )}
       {lastHit && <SlashEffect key={`slash-${lastHit.key}`} hit={lastHit} />}
       {lastHit && (
         <div

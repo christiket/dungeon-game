@@ -1,5 +1,6 @@
 import { useGameDispatch, useGameState } from '../../context/GameContext';
 import type { Item } from '../../game/types';
+import { displayName, isGear, stackCount } from '../../game/items';
 import { ArmorIcon, ItemKindIcon, SwordIcon } from './Icons';
 import { ItemIcon } from '../DungeonView/Sprites';
 import { itemSprite } from '../../game/render/spriteArt';
@@ -10,6 +11,16 @@ function ItemArt({ item, size }: { item: Item; size: number }) {
 }
 
 export const HOTBAR_SLOTS = 8;
+
+// Corner badge: "+N" for fused gear, "×N" for stacked consumables.
+function Badge({ item }: { item: Item }) {
+  if (isGear(item)) {
+    const level = item.fuseLevel ?? 0;
+    return level > 0 ? <span className="hud-slot-badge is-fuse">+{level}</span> : null;
+  }
+  const count = stackCount(item);
+  return count > 1 ? <span className="hud-slot-badge is-stack">×{count}</span> : null;
+}
 
 function describe(item: Item): string {
   if (item.attackBonus) return `+${item.attackBonus} attack`;
@@ -31,11 +42,12 @@ function EquipSlot({ item, kind }: { item?: Item; kind: 'weapon' | 'armor' }) {
   const label = kind === 'weapon' ? 'Weapon' : 'Armor';
   return (
     <div
-      className={`hud-slot hud-slot-equip${item ? '' : ' is-empty'}`}
-      title={item ? `${label}: ${item.name} (${describe(item)})` : `${label}: none equipped`}
+      className={`hud-slot hud-slot-equip${item ? '' : ' is-empty'}${(item?.fuseLevel ?? 0) > 0 ? ' is-fused' : ''}`}
+      title={item ? `${label}: ${displayName(item)} (${describe(item)})` : `${label}: none equipped`}
       style={item ? { color: item.color } : undefined}
     >
       {item ? <ItemArt item={item} size={40} /> : <Fallback size={20} />}
+      {item && <Badge item={item} />}
       <span className="hud-slot-tag">{kind === 'weapon' ? 'WPN' : 'ARM'}</span>
     </div>
   );
@@ -62,16 +74,17 @@ export function InventoryPanel() {
           item ? (
             <button
               key={item.id}
-              className="hud-slot"
+              className={`hud-slot${(item.fuseLevel ?? 0) > 0 ? ' is-fused' : ''}`}
               style={{ color: item.color }}
-              title={`${item.name} — ${describe(item)}\n${
+              title={`${displayName(item)}${stackCount(item) > 1 ? ` ×${stackCount(item)}` : ''} — ${describe(item)}\n${
                 item.kind === 'weapon' || item.kind === 'armor' ? 'Click to equip' : 'Click to use'
               } (${i + 1})`}
-              aria-label={`${item.name}, slot ${i + 1}`}
+              aria-label={`${displayName(item)}${stackCount(item) > 1 ? `, ${stackCount(item)} stacked` : ''}, slot ${i + 1}`}
               onClick={() => dispatch({ type: 'USE_ITEM', itemId: item.id })}
             >
               <ItemArt item={item} size={40} />
               <span className="hud-slot-key">{i + 1}</span>
+              <Badge item={item} />
             </button>
           ) : (
             <div key={`empty-${i}`} className="hud-slot is-empty" aria-hidden="true">
