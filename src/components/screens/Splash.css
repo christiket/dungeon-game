@@ -1,0 +1,612 @@
+/* Splash screens (title / victory / death / history): a full-screen
+   top-down dungeon backdrop with the UI floating over it. */
+
+.splash {
+  --splash-accent: #ffcf6a;
+  --splash-accent-deep: #c88a2a;
+  --splash-glow: 255, 150, 60;
+  --splash-text: #efe9dc;
+  --splash-muted: #a7a092;
+  --splash-panel: rgba(12, 10, 14, 0.72);
+  --splash-border: rgba(255, 220, 160, 0.16);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #07060a;
+  color: var(--splash-text);
+  font-family: system-ui, sans-serif;
+}
+
+.splash--victory {
+  --splash-accent: #ffe08a;
+  --splash-accent-deep: #d8a23a;
+  --splash-glow: 255, 210, 120;
+}
+
+.splash--death {
+  --splash-accent: #ff5b5b;
+  --splash-accent-deep: #8a1c1c;
+  --splash-glow: 200, 40, 40;
+  --splash-border: rgba(255, 120, 120, 0.16);
+}
+
+/* ---------- Backdrop layers ---------- */
+
+.splash-floor {
+  position: absolute;
+  inset: -10%;
+  background-size: calc(var(--floor-px) * 3) calc(var(--floor-px) * 3);
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  /* Dark enough to sit behind text — the light pool brings the centre up. */
+  filter: brightness(0.3) saturate(0.7) contrast(0.9);
+  animation: splash-pan 60s linear infinite;
+}
+
+.splash--victory .splash-floor {
+  filter: brightness(0.22) saturate(0.6);
+}
+
+.splash--death .splash-floor {
+  filter: brightness(0.22) saturate(0.4) sepia(0.35) hue-rotate(-20deg);
+}
+
+@keyframes splash-pan {
+  to {
+    transform: translate(calc(var(--floor-px) * -3), calc(var(--floor-px) * -1.5));
+  }
+}
+
+/* Torchlight pool around the hero. */
+.splash-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 50% 45% at 50% 48%,
+    rgba(var(--splash-glow), 0.28),
+    rgba(var(--splash-glow), 0.08) 45%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: splash-breathe 4s ease-in-out infinite;
+}
+
+@keyframes splash-breathe {
+  50% {
+    opacity: 0.75;
+  }
+}
+
+/* Slow-turning god rays for the escape screen. */
+.splash-rays {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 180vmax;
+  height: 180vmax;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 220, 140, 0.1) 0deg 6deg,
+    transparent 6deg 18deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 45%);
+  mask: radial-gradient(circle, #000 0%, transparent 45%);
+  animation: splash-rays-spin 40s linear infinite;
+}
+
+@keyframes splash-rays-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.splash-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 65% at 50% 48%, transparent 30%, rgba(4, 3, 6, 0.92) 100%);
+  pointer-events: none;
+}
+
+.splash--death .splash-vignette {
+  background: radial-gradient(ellipse 65% 60% at 50% 48%, transparent 25%, rgba(20, 2, 4, 0.95) 100%);
+}
+
+/* Embers rising (title/victory) or ash falling (death). */
+.splash-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.splash-particles span {
+  position: absolute;
+  bottom: -10px;
+  background: rgb(var(--splash-glow));
+  box-shadow: 0 0 6px rgba(var(--splash-glow), 0.9);
+  opacity: 0;
+  animation-name: splash-ember;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes splash-ember {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(var(--drift), -105vh);
+    opacity: 0;
+  }
+}
+
+.splash--death .splash-particles span {
+  top: -10px;
+  bottom: auto;
+  background: #8c8a8e;
+  box-shadow: none;
+  animation-name: splash-ash;
+}
+
+@keyframes splash-ash {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(var(--drift), 105vh) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Content column ---------- */
+
+.splash-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 32px 16px;
+  text-align: center;
+  animation: splash-in 0.6s ease-out both;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.splash-eyebrow {
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--splash-muted);
+  margin: 0 0 -10px;
+}
+
+.splash-title {
+  margin: 0;
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(3rem, 11vw, 6.5rem);
+  line-height: 0.95;
+  letter-spacing: 0.03em;
+  color: var(--splash-accent);
+  background: linear-gradient(to bottom, #fff6d8 0%, var(--splash-accent) 45%, var(--splash-accent-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 0 #1a0f06) drop-shadow(0 0 18px rgba(var(--splash-glow), 0.45));
+  animation: splash-title-flicker 5s ease-in-out infinite;
+}
+
+.splash--death .splash-title {
+  background: linear-gradient(to bottom, #ffb0a8 0%, var(--splash-accent) 40%, var(--splash-accent-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 4px 0 #120203) drop-shadow(0 0 22px rgba(200, 30, 30, 0.55));
+}
+
+@keyframes splash-title-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.splash-tagline {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--splash-muted);
+}
+
+.splash-tagline strong {
+  color: var(--splash-text);
+  font-weight: 600;
+}
+
+/* ---------- Hero diorama ---------- */
+
+.hero-stage {
+  --hero-scale: 4;
+  width: calc(120px * var(--hero-scale));
+  height: calc(48px * var(--hero-scale));
+  flex: none;
+}
+
+.hero-stage-inner {
+  position: relative;
+  transform: scale(var(--hero-scale));
+  transform-origin: top left;
+}
+
+.hero-tile {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+}
+
+.hero-stairs {
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  filter: brightness(0.9);
+}
+
+.hero-knight {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+}
+
+.hero-knight-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 2%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+}
+
+.hero-knight-clip {
+  position: absolute;
+  inset: 0;
+  width: var(--frame-w);
+  overflow: hidden;
+}
+
+.hero-knight-strip {
+  width: calc(var(--frame-w) * var(--frames));
+  height: 100%;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.hero-knight--idle .hero-knight-strip {
+  animation: hero-idle 0.9s steps(var(--frames)) infinite;
+}
+
+/* Death: hold the final, collapsed frame. */
+.hero-knight--dead .hero-knight-strip {
+  transform: translateX(calc(var(--frame-w) * (var(--frames) - 1) * -1));
+}
+
+@keyframes hero-idle {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.splash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, 100%);
+}
+
+.splash-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--splash-text);
+  background: rgba(20, 16, 22, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+
+.splash-btn:hover,
+.splash-btn:focus-visible {
+  border-color: var(--splash-accent);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.splash-btn:active {
+  transform: translateY(0);
+}
+
+.splash-btn--primary {
+  color: #1c1206;
+  background: linear-gradient(to bottom, #fff0c0, var(--splash-accent) 45%, var(--splash-accent-deep));
+  border-color: #2a1a08;
+  box-shadow:
+    0 4px 0 #2a1a08,
+    0 0 24px rgba(var(--splash-glow), 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.splash-btn--primary:hover,
+.splash-btn--primary:focus-visible {
+  border-color: #2a1a08;
+  box-shadow:
+    0 6px 0 #2a1a08,
+    0 0 32px rgba(var(--splash-glow), 0.55);
+}
+
+.splash--death .splash-btn--primary {
+  color: #fff1ee;
+  background: linear-gradient(to bottom, #e25a4e, #a8231f 55%, #6e1210);
+  border-color: #2a0606;
+  box-shadow:
+    0 4px 0 #2a0606,
+    0 0 24px rgba(200, 40, 40, 0.4);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.splash-btn kbd {
+  font-family: system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Controls & stats ---------- */
+
+.splash-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 18px;
+  max-width: 40rem;
+  font-size: 0.8rem;
+  color: var(--splash-muted);
+}
+
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.key-hint span {
+  margin-left: 4px;
+}
+
+.key-hint kbd,
+.splash-panel kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 0.75rem;
+  color: var(--splash-text);
+  background: linear-gradient(to bottom, #2c2833, #1a171f);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+}
+
+.splash-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  width: min(520px, 100%);
+}
+
+.splash-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px 10px;
+  background: var(--splash-panel);
+  border: 1px solid var(--splash-border);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.splash-stat svg {
+  color: var(--splash-accent);
+}
+
+.splash-stat-value {
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 1.45rem;
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.splash-stat-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--splash-muted);
+}
+
+/* Depth track: six floors, filled up to the one reached. */
+.splash-depth {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.splash-depth i {
+  width: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.splash-depth i.is-reached {
+  background: var(--splash-accent);
+  box-shadow: 0 0 8px rgba(var(--splash-glow), 0.6);
+}
+
+/* ---------- History panel ---------- */
+
+.splash-panel {
+  width: min(640px, 100%);
+  max-height: 55vh;
+  overflow: auto;
+  padding: 6px 0;
+  background: var(--splash-panel);
+  border: 1px solid var(--splash-border);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.splash-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.splash-panel th {
+  position: sticky;
+  top: 0;
+  background: rgba(12, 10, 14, 0.95);
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--splash-muted);
+  font-weight: 600;
+}
+
+.splash-panel th,
+.splash-panel td {
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.splash-panel td.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.run-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.run-badge.is-escaped {
+  color: #1c1206;
+  background: #ffcf6a;
+}
+
+.run-badge.is-slain {
+  color: #ffd6d2;
+  background: rgba(200, 40, 40, 0.35);
+}
+
+.splash-empty {
+  padding: 28px;
+  color: var(--splash-muted);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 560px) {
+  .hero-stage {
+    --hero-scale: 2.6;
+  }
+  .splash-content {
+    gap: 16px;
+  }
+}
+
+@media (max-height: 760px) {
+  .hero-stage {
+    --hero-scale: 3;
+  }
+  .splash-content {
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-floor,
+  .splash-light,
+  .splash-rays,
+  .splash-particles span,
+  .splash-title,
+  .hero-knight-strip {
+    animation: none !important;
+  }
+  .splash-particles {
+    display: none;
+  }
+}

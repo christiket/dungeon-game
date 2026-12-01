@@ -1,4 +1,7 @@
 import { useGameDispatch } from '../../context/GameContext';
+import { MAX_DEPTH } from '../../game/depthTier';
+import { HeroStage, KeyHint, SplashScene } from './SplashScene';
+import { newSeed, useSplashKeys } from './splashKeys';
 
 interface MainMenuScreenProps {
   onShowHistory: () => void;
@@ -6,26 +9,35 @@ interface MainMenuScreenProps {
 
 export function MainMenuScreen({ onShowHistory }: MainMenuScreenProps) {
   const dispatch = useGameDispatch();
-
-  function startNewGame() {
-    const seed = Math.floor(Math.random() * 2 ** 31);
-    dispatch({ type: 'NEW_GAME', seed });
-  }
+  const start = () => dispatch({ type: 'NEW_GAME', seed: newSeed() });
+  useSplashKeys(start);
 
   return (
-    <div className="menu-screen">
-      <h1>Descent</h1>
-      <p>
-        A procedurally generated dungeon crawl. Six levels down, each its own mood. Every run is permadeath.
+    <SplashScene mood="title" tier={0}>
+      <p className="splash-eyebrow">A roguelike dungeon crawl</p>
+      <h1 className="splash-title">DESCENT</h1>
+      <p className="splash-tagline">
+        <strong>{MAX_DEPTH} floors down. One life. No way back.</strong> Every floor is freshly carved and darker than
+        the last.
       </p>
-      <div className="menu-buttons">
-        <button onClick={startNewGame}>New Game</button>
-        <button onClick={onShowHistory}>Run History</button>
+
+      <HeroStage mood="title" />
+
+      <div className="splash-actions">
+        <button className="splash-btn splash-btn--primary" onClick={start}>
+          Begin the Descent <kbd>ENTER</kbd>
+        </button>
+        <button className="splash-btn" onClick={onShowHistory}>
+          Run History
+        </button>
       </div>
-      <div className="controls-help">
-        <p>Arrow keys or WASD to move. Walk into a monster to attack it.</p>
-        <p>Stand on the stairs (&gt;) and press Enter to descend.</p>
+
+      <div className="splash-controls">
+        <KeyHint keys={['W', 'A', 'S', 'D']} label="Move / attack" />
+        <KeyHint keys={['Click']} label="Travel" />
+        <KeyHint keys={['Enter']} label="Take stairs" />
+        <KeyHint keys={['1–8']} label="Use item" />
       </div>
-    </div>
+    </SplashScene>
   );
 }

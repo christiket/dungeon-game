@@ -15,7 +15,7 @@ export interface TorchColor {
   glow: string;
 }
 
-const TORCH_COLORS: Record<string, TorchColor> = {
+export const TORCH_COLORS: Record<string, TorchColor> = {
   blaze: { id: 'blaze', core: '#fff0d6', mid: '#ff8a3c', outer: '#d8401f', glow: '255,110,50' },
   ember: { id: 'ember', core: '#fff3d0', mid: '#ffb454', outer: '#ff5a2e', glow: '255,140,60' },
   candle: { id: 'candle', core: '#fffbe0', mid: '#ffe066', outer: '#e0a53a', glow: '255,220,110' },
