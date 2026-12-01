@@ -550,27 +550,32 @@ button.hud-slot:active {
   display: none;
 }
 
+/* Full-screen layer so the pad can sit wherever the thumb puts it. */
 .hud > .hud-touch {
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  inset: 0;
   pointer-events: none;
 }
 
+/* Floating thumbstick, positioned (left/top) by TouchControls. Size is
+   mirrored in TouchControls' PAD constant. */
 .touch-pad {
   position: absolute;
-  left: calc(env(safe-area-inset-left) + 16px);
-  bottom: 0;
-  width: 136px;
-  height: 136px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
   pointer-events: auto;
   touch-action: none;
+  opacity: 0.6;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0 30%, rgba(14, 14, 22, 0.55) 31% 100%);
   border: 1px solid var(--hud-border-strong);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.15s;
+}
+
+.touch-pad.is-held {
+  opacity: 1;
 }
 
 /* Chevrons at the four compass points. */
@@ -578,36 +583,36 @@ button.hud-slot:active {
   position: absolute;
   width: 0;
   height: 0;
-  border: 9px solid transparent;
+  border: 7px solid transparent;
   opacity: 0.55;
   transition: opacity 0.1s;
 }
 
 .touch-pad-arrow.is-up {
-  top: 12px;
-  left: calc(50% - 9px);
-  border-bottom: 11px solid var(--hud-text);
+  top: 10px;
+  left: calc(50% - 7px);
+  border-bottom: 9px solid var(--hud-text);
   border-top-width: 0;
 }
 
 .touch-pad-arrow.is-down {
-  bottom: 12px;
-  left: calc(50% - 9px);
-  border-top: 11px solid var(--hud-text);
+  bottom: 10px;
+  left: calc(50% - 7px);
+  border-top: 9px solid var(--hud-text);
   border-bottom-width: 0;
 }
 
 .touch-pad-arrow.is-left {
-  left: 12px;
-  top: calc(50% - 9px);
-  border-right: 11px solid var(--hud-text);
+  left: 10px;
+  top: calc(50% - 7px);
+  border-right: 9px solid var(--hud-text);
   border-left-width: 0;
 }
 
 .touch-pad-arrow.is-right {
-  right: 12px;
-  top: calc(50% - 9px);
-  border-left: 11px solid var(--hud-text);
+  right: 10px;
+  top: calc(50% - 7px);
+  border-left: 9px solid var(--hud-text);
   border-right-width: 0;
 }
 
@@ -619,43 +624,31 @@ button.hud-slot:active {
   filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.9));
 }
 
-/* The thumb nub leans toward the held direction. */
+/* The knob follows the thumb (offset set inline). */
 .touch-pad-nub {
   position: absolute;
-  left: calc(50% - 22px);
-  top: calc(50% - 22px);
-  width: 44px;
-  height: 44px;
+  left: calc(50% - 18px);
+  top: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
   border: 1px solid var(--hud-border-strong);
-  transition: transform 0.08s ease-out;
-}
-
-.touch-pad.is-up .touch-pad-nub {
-  transform: translateY(-20px);
-}
-.touch-pad.is-down .touch-pad-nub {
-  transform: translateY(20px);
-}
-.touch-pad.is-left .touch-pad-nub {
-  transform: translateX(-20px);
-}
-.touch-pad.is-right .touch-pad-nub {
-  transform: translateX(20px);
+  transition: transform 0.05s linear;
 }
 
 .hud .touch-stairs {
   position: absolute;
+  z-index: 1;
   right: calc(env(safe-area-inset-right) + 16px);
-  bottom: 28px;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 80px;
-  height: 80px;
+  width: 72px;
+  height: 72px;
   padding: 0;
   justify-content: center;
   border-radius: 50%;
@@ -685,6 +678,10 @@ button.hud-slot:active {
 @media (pointer: coarse), (max-width: 640px) {
   .hud-touch {
     display: block;
+  }
+  /* Drags on the dungeon steer the pad, so the browser mustn't pan. */
+  .camera-view {
+    touch-action: none;
   }
   .game-layout {
     touch-action: manipulation;
@@ -819,9 +816,9 @@ button.hud-slot:active {
   }
 }
 
-/* Portrait phones: the pad and stairs button sit above the hotbar. */
+/* Portrait phones: the stairs button sits above the hotbar. */
 @media (max-width: 640px) {
-  .hud > .hud-touch {
-    bottom: calc(env(safe-area-inset-bottom) + 76px);
+  .hud .touch-stairs {
+    bottom: calc(env(safe-area-inset-bottom) + 88px);
   }
 }
