@@ -451,7 +451,9 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
   const targetY = player.pos.y + direction.dy;
 
   const monster = findMonsterAt(entities, targetX, targetY);
-  let lastHit: GameState['lastHit'];
+  // Kept (like lastPickup) rather than cleared on the next step, so the hit
+  // key keeps counting up and the view can let each hit's effects finish.
+  let lastHit = state.lastHit;
   // Kept until the next pickup (not cleared per step) so the label can finish
   // floating up even while auto-travel keeps moving the player.
   let lastPickup = state.lastPickup;

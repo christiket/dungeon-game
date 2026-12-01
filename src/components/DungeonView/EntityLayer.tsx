@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Entity, HitEvent, PickupEvent, Position, Visibility } from '../../game/types';
 import type { Torch } from '../../game/render/torches';
 import { TILE_PX } from '../../game/render/tileArt';
@@ -46,6 +46,7 @@ interface EntityLayerProps {
 // need this layer to interleave with the grid by row instead — a bigger
 // change to revisit if the simple version doesn't look right.
 export function EntityLayer({ entities, visibility, playerPos, torches, lastHit, lastPickup }: EntityLayerProps) {
+  const effects = useHitEffects(lastHit, playerPos);
   return (
     <>
       {Object.values(entities).map((entity) => {
@@ -105,25 +106,66 @@ export function EntityLayer({ entities, visibility, playerPos, torches, lastHit,
           {lastPickup.text}
         </div>
       )}
-      {lastHit && (
-        <div
-          key={`impact-${lastHit.key}`}
-          className={`impact-flash${lastHit.killed ? ' is-kill' : ''}`}
-          style={{ left: lastHit.pos.x * TILE_PX, top: lastHit.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
-          aria-hidden="true"
-        />
-      )}
-      {lastHit && <SlashEffect key={`slash-${lastHit.key}`} hit={lastHit} />}
-      {lastHit && (
-        <div
-          key={`dmg-${lastHit.key}`}
-          className={`damage-popup${lastHit.killed ? ' is-kill' : ''}`}
-          style={{ left: lastHit.pos.x * TILE_PX, top: lastHit.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX }}
-          aria-hidden="true"
-        >
-          {lastHit.amount}
-        </div>
-      )}
+      {effects.map(({ id, hit, from }) => (
+        <HitEffects key={id} hit={hit} from={from} />
+      ))}
+    </>
+  );
+}
+
+// How long a hit's effects stay mounted: long enough for the slowest one
+// (the damage number) to finish, however soon the next move comes.
+const EFFECT_MS = 1000;
+// Rapid attacks overlap; beyond this many, the oldest are dropped.
+const MAX_EFFECTS = 6;
+
+interface ActiveHit {
+  id: number;
+  hit: HitEvent;
+  from: Position;
+}
+
+// Every new hit gets its own slash/flash/number that plays to the end on its
+// own clock, instead of being torn down by the next step or swing.
+function useHitEffects(lastHit: HitEvent | undefined, playerPos: Position): ActiveHit[] {
+  const [effects, setEffects] = useState<ActiveHit[]>([]);
+  const nextId = useRef(0);
+  const timers = useRef(new Set<number>());
+  // A hit already in the state on first render (e.g. a loaded save) is old news.
+  const initial = useRef(lastHit);
+  const pos = useRef(playerPos);
+  pos.current = playerPos;
+
+  useEffect(() => {
+    if (!lastHit || lastHit === initial.current) return;
+    const entry = { id: nextId.current++, hit: lastHit, from: { ...pos.current } };
+    setEffects((list) => [...list, entry].slice(-MAX_EFFECTS));
+    // Not cleared when the next hit re-runs this effect: earlier hits must
+    // still finish on their own clock. Only unmounting cancels them.
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setEffects((list) => list.filter((e) => e.id !== entry.id));
+    }, EFFECT_MS);
+    timers.current.add(timer);
+  }, [lastHit]);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  return effects;
+}
+
+function HitEffects({ hit, from }: { hit: HitEvent; from: Position }) {
+  const tile = { left: hit.pos.x * TILE_PX, top: hit.pos.y * TILE_PX, width: TILE_PX, height: TILE_PX };
+  return (
+    <>
+      <div className={`impact-flash${hit.killed ? ' is-kill' : ''}`} style={tile} aria-hidden="true" />
+      <SlashEffect hit={hit} from={from} />
+      <div className={`damage-popup${hit.killed ? ' is-kill' : ''}`} style={tile} aria-hidden="true">
+        {hit.amount}
+      </div>
     </>
   );
 }
