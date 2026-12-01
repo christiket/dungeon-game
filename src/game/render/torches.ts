@@ -4,7 +4,7 @@
 // tier so early floors burn with ordinary fire and deeper floors burn with
 // increasingly unnatural light.
 
-import type { DungeonLevel } from '../types';
+import type { DungeonLevel, Prop } from '../types';
 import { getDepthTier } from '../depthTier';
 
 export interface TorchColor {
@@ -70,4 +70,15 @@ export function computeTorches(dungeon: DungeonLevel, depth: number): Torch[] {
     });
   });
   return torches;
+}
+
+// Light given off by set dressing: shrine braziers burn with blue spirit
+// fire, and a shrine's halo glows gold until it has been used.
+export function propLights(props: Prop[]): Torch[] {
+  const lights: Torch[] = [];
+  for (const p of props) {
+    if (p.kind === 'brazier') lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.frost, seed: p.x * 31 + p.y });
+    if (p.kind === 'shrine' && !p.used) lights.push({ x: p.x, y: p.y, color: TORCH_COLORS.candle, seed: p.x * 31 + p.y });
+  }
+  return lights;
 }

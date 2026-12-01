@@ -1,7 +1,8 @@
-import type { DungeonLevel, Entity, Facing, GameState } from './types';
+import type { DungeonLevel, Entity, Facing, GameState, PickupEvent, Prop } from './types';
 import type { GameAction, Direction } from './actions';
 import { Rng } from './rng';
 import { generateDungeon } from './dungeon/generateBsp';
+import { INTERACTIVE, blockingPropAt, blockingPropKeys, generateProps, replaceProp } from './dungeon/props';
 import { computeVisibility, createUnseenGrid } from './fov/bresenham';
 import { spawnMonsters, spawnItems } from './spawn';
 import { calculateDamage } from './combat';
@@ -46,12 +47,14 @@ function directionToFacing(direction: Direction): Facing {
 // start tile — only the map and its monsters/items are regenerated.
 function buildLevel(seed: number, depth: number, carryOverPlayer?: Entity): GameState {
   const rng = new Rng(seed + depth * 7919);
-  const dungeon = generateDungeon(MAP_WIDTH, MAP_HEIGHT, rng);
+  const bare = generateDungeon(MAP_WIDTH, MAP_HEIGHT, rng);
+  const dungeon = { ...bare, props: generateProps(bare, seed, depth) };
   const player: Entity = carryOverPlayer
     ? { ...carryOverPlayer, pos: { ...dungeon.playerStart } }
     : createPlayer({ ...dungeon.playerStart });
 
-  const occupied = new Set<string>([`${player.pos.x},${player.pos.y}`]);
+  // Nothing spawns inside a statue or a chest.
+  const occupied = new Set<string>([`${player.pos.x},${player.pos.y}`, ...blockingPropKeys(dungeon)]);
   const monsters = spawnMonsters(dungeon, rng, depth, occupied);
   const items = spawnItems(dungeon, rng, occupied);
 
@@ -85,7 +88,7 @@ export function createInitialState(): GameState {
 
 function isWalkable(dungeon: DungeonLevel, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= dungeon.width || y >= dungeon.height) return false;
-  return dungeon.tiles[y][x].type !== 'wall';
+  return dungeon.tiles[y][x].type !== 'wall' && !blockingPropAt(dungeon, x, y);
 }
 
 function findMonsterAt(entities: Record<string, Entity>, x: number, y: number): Entity | undefined {
@@ -168,8 +171,98 @@ function isDying(state: GameState): boolean {
   return state.entities[state.playerId]?.action === 'dead';
 }
 
+interface PropOutcome {
+  dungeon: DungeonLevel;
+  entities: Record<string, Entity>;
+  log: string[];
+  event?: Omit<PickupEvent, 'key'>;
+}
+
+// What happens when the player walks into a solid prop. Statues, pillars and
+// urns just block; the three interactive ones each work once per floor.
+function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOutcome {
+  const base = { dungeon: state.dungeon, entities: { ...state.entities, [player.id]: player }, log: [] as string[] };
+  if (!INTERACTIVE.has(prop.kind) || prop.used) return base;
+  const at = { x: prop.x, y: prop.y };
+  const health = player.health!;
+
+  if (prop.kind === 'fountain') {
+    if (health.hp >= health.maxHp) {
+      return { ...base, log: ['The water is cool and clear.'], event: { pos: at, text: 'HP full', tone: 'stack' } };
+    }
+    const healed = health.maxHp - health.hp;
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: { ...player, health: { ...health, hp: health.maxHp } } },
+      log: [`You drink from the fountain and recover ${healed} HP.`],
+      event: { pos: at, text: `+${healed} HP`, tone: 'heal' },
+    };
+  }
+
+  if (prop.kind === 'shrine') {
+    // Variant decides the boon: the warrior's shrine or the warden's.
+    const attack = prop.variant % 2 === 0;
+    const combat = player.combat!;
+    const blessed: Entity = {
+      ...player,
+      health: { ...health, hp: health.maxHp },
+      combat: attack ? { ...combat, attack: combat.attack + 1 } : { ...combat, defense: combat.defense + 1 },
+    };
+    return {
+      dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
+      entities: { ...base.entities, [player.id]: blessed },
+      log: [`You kneel at the shrine. Blessed: +1 ${attack ? 'attack' : 'defense'}, wounds healed.`],
+      event: { pos: at, text: attack ? 'Blessed! +1 ATK' : 'Blessed! +1 DEF', tone: 'fuse' },
+    };
+  }
+
+  // Chest: 1–2 items spill onto free tiles around it.
+  const rng = new Rng(state.rngState + state.turns * 97 + 131);
+  const count = rng.nextInt(1, 2);
+  let entities = base.entities;
+  let dungeon = replaceProp(state.dungeon, { ...prop, used: true });
+  const spots = [
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [-1, 1],
+    [1, 1],
+    [-1, -1],
+    [1, -1],
+  ]
+    .map(([dx, dy]) => ({ x: prop.x + dx, y: prop.y + dy }))
+    .filter(
+      (p) =>
+        isWalkable(dungeon, p.x, p.y) &&
+        !(p.x === player.pos.x && p.y === player.pos.y) &&
+        !Object.values(entities).some((e) => e.pos.x === p.x && e.pos.y === p.y),
+    );
+  const names: string[] = [];
+  let holder = player;
+  for (let i = 0; i < count; i++) {
+    const item = instantiateItem(rng.pick(ITEM_TEMPLATES));
+    names.push(item.name);
+    const spot = spots[i];
+    if (spot) {
+      const drop: Entity = { id: `loot-${prop.id}-${i}`, pos: spot, glyph: item.glyph, color: item.color, name: item.name, groundItem: item };
+      entities = { ...entities, [drop.id]: drop };
+    } else {
+      holder = addItemToPlayer(holder, item).player;
+    }
+  }
+  entities = { ...entities, [player.id]: holder };
+  return {
+    dungeon,
+    entities,
+    log: [`You open the chest: ${names.join(', ')}.`],
+    event: { pos: at, text: 'Chest opened!', tone: 'fuse' },
+  };
+}
+
 function resolvePlayerMove(state: GameState, direction: Direction): GameState {
   let entities = state.entities;
+  let dungeon = state.dungeon;
   const log = [...state.log];
   const player = entities[state.playerId];
   const facing = directionToFacing(direction);
@@ -226,6 +319,15 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
         [monster.id]: { ...monster, health: { ...monster.health!, hp: remainingHp } },
       };
     }
+  } else if (blockingPropAt(dungeon, targetX, targetY)) {
+    // Bumping a prop: shrines bless, fountains heal, chests spill loot.
+    const result = interactWithProp(state, blockingPropAt(dungeon, targetX, targetY)!, { ...player, facing });
+    dungeon = result.dungeon;
+    entities = result.entities;
+    log.push(...result.log);
+    if (result.event) {
+      lastPickup = { key: (state.lastPickup?.key ?? 0) + 1, ...result.event };
+    }
   } else if (isWalkable(state.dungeon, targetX, targetY)) {
     let movedPlayer: Entity = { ...player, pos: { x: targetX, y: targetY }, facing, action: 'walk' };
     const groundItem = findGroundItemAt(entities, targetX, targetY);
@@ -251,7 +353,7 @@ function resolvePlayerMove(state: GameState, direction: Direction): GameState {
     entities = { ...entities, [player.id]: { ...player, facing } };
   }
 
-  let nextState: GameState = { ...state, entities, log, lastHit, lastPickup, turns: state.turns + 1 };
+  let nextState: GameState = { ...state, dungeon, entities, log, lastHit, lastPickup, turns: state.turns + 1 };
   nextState = resolveMonsterTurns(nextState);
 
   const currentPlayer = nextState.entities[nextState.playerId];

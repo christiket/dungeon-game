@@ -20,6 +20,37 @@ export interface Position {
   y: number;
 }
 
+// Set dressing placed per room (see dungeon/props.ts). Big pieces block
+// movement like a wall but not sight; shrines, fountains and chests react
+// when bumped. Ground decals (moss, rubble...) are purely visual.
+export type PropKind =
+  | 'statue'
+  | 'shrine'
+  | 'brazier'
+  | 'fountain'
+  | 'chest'
+  | 'pillar'
+  | 'urn'
+  | 'banner'
+  | 'moss'
+  | 'grass'
+  | 'fern'
+  | 'flowers'
+  | 'rubble'
+  | 'bones'
+  | 'crystal';
+
+export interface Prop {
+  id: string;
+  kind: PropKind;
+  x: number;
+  y: number;
+  // Picks an art variant / mirroring / blessing type.
+  variant: number;
+  // Interactive props (shrine, fountain, chest) once spent.
+  used?: boolean;
+}
+
 export interface DungeonLevel {
   width: number;
   height: number;
@@ -27,6 +58,8 @@ export interface DungeonLevel {
   rooms: Room[];
   playerStart: Position;
   stairsDown: Position;
+  // Missing on floors from older saves.
+  props?: Prop[];
 }
 
 export interface HealthComponent {
@@ -132,7 +165,7 @@ export interface PickupEvent {
   key: number;
   pos: Position;
   text: string;
-  tone: 'new' | 'stack' | 'fuse';
+  tone: 'new' | 'stack' | 'fuse' | 'heal';
 }
 
 export interface GameState {

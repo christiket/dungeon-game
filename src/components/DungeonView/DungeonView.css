@@ -361,6 +361,12 @@
   animation: pickup-float 1.3s ease-out both;
 }
 
+.pickup-popup.is-heal {
+  font-size: 12px;
+  color: #8ff0a8;
+  text-shadow: 0 0 8px rgba(80, 220, 120, 0.8);
+}
+
 .pickup-popup.is-stack {
   color: #bfe3ff;
 }

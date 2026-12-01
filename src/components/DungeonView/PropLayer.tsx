@@ -1,0 +1,106 @@
+import { memo, type CSSProperties } from "react";
+import type { Position, Prop, Visibility } from "../../game/types";
+import type { Torch } from "../../game/render/torches";
+import { TILE_PX } from "../../game/render/tileArt";
+import { TALL_PX_H } from "../../game/render/obliqueTileset";
+import { computeTileLight } from "../../game/render/lighting";
+import { propSprite } from "../../game/render/propArt";
+import { isDecal } from "../../game/dungeon/props";
+import "./Props.css";
+
+interface PropLayerProps {
+  props: Prop[];
+  visibility: Visibility[][];
+  playerPos: Position;
+  lights: Torch[];
+}
+
+// Set dressing, painted over the floor and under the characters. Decals lie
+// flat in their tile; tall pieces stand on the bottom of their tile and rise
+// above it (drawn top row first so nearer pieces overlap farther ones).
+export function PropLayer({
+  props,
+  visibility,
+  playerPos,
+  lights,
+}: PropLayerProps) {
+  const ordered = [...props].sort(
+    (a, b) => Number(!isDecal(a.kind)) - Number(!isDecal(b.kind)) || a.y - b.y,
+  );
+  return (
+    <>
+      {ordered.map((prop) => {
+        const vis = visibility[prop.y]?.[prop.x] ?? "unseen";
+        if (vis === "unseen") return null;
+        // Light falls off like it does on the floor; quantized so a step
+        // only touches the props whose brightness really changed.
+        const shade =
+          vis === "visible"
+            ? Math.round(
+                (1 -
+                  computeTileLight(prop.x, prop.y, playerPos, lights)
+                    .shadowAlpha *
+                    0.9) *
+                  10,
+              ) / 10
+            : 0;
+        return <PropView key={prop.id} prop={prop} shade={shade} />;
+      })}
+    </>
+  );
+}
+
+const PropView = memo(function PropView({
+  prop,
+  shade,
+}: {
+  prop: Prop;
+  shade: number;
+}) {
+  const art = propSprite(prop.kind, prop.variant, prop.used);
+  const decal =
+    isDecal(prop.kind) && prop.kind !== "fern" && prop.kind !== "crystal";
+  const left = prop.x * TILE_PX + (TILE_PX - art.width) / 2;
+  const top =
+    prop.kind === "banner"
+      ? (prop.y + 1) * TILE_PX - TALL_PX_H + 3
+      : decal
+        ? prop.y * TILE_PX
+        : (prop.y + 1) * TILE_PX - art.height;
+  const remembered = shade === 0;
+  const style = {
+    left,
+    top,
+    width: art.width,
+    height: art.height,
+    "--frames": art.frames,
+    "--w": `${art.width}px`,
+    backgroundImage: `url("${art.uri}")`,
+    backgroundSize: `${art.width * art.frames}px ${art.height}px`,
+    filter: remembered
+      ? undefined
+      : shade < 1
+        ? `brightness(${shade})`
+        : undefined,
+    animationDelay: `${-((prop.x * 7 + prop.y * 13) % 10) / 10}s`,
+  } as CSSProperties;
+  const glows =
+    !remembered &&
+    (prop.kind === "brazier" ||
+      prop.kind === "crystal" ||
+      (prop.kind === "shrine" && !prop.used));
+  return (
+    <>
+      {glows && (
+        <div
+          className={`prop-glow is-${prop.kind}`}
+          style={{ left, top, width: art.width, height: art.height }}
+        />
+      )}
+      <div
+        className={`prop prop-${prop.kind}${art.frames > 1 ? " is-animated" : ""}${prop.used ? " is-used" : ""}${remembered ? " is-remembered" : ""}`}
+        style={style}
+      />
+    </>
+  );
+});

@@ -9,6 +9,8 @@ import { Tile } from './Tile';
 import { Torch } from './Torch';
 import { Skull } from './Skull';
 import { EntityLayer } from './EntityLayer';
+import { PropLayer } from './PropLayer';
+import { propLights } from '../../game/render/torches';
 import { TravelLayer } from './TravelLayer';
 import { FootstepLayer } from './FootstepLayer';
 import { useGlide } from './useGlide';
@@ -20,6 +22,8 @@ export function DungeonView() {
   const player = entities[playerId];
   const torches = useMemo(() => computeTorches(dungeon, depth), [dungeon, depth]);
   const skulls = useMemo(() => computeSkulls(dungeon, depth), [dungeon, depth]);
+  // Braziers and an unused shrine light their rooms like torches do.
+  const lights = useMemo(() => [...torches, ...propLights(dungeon.props ?? [])], [torches, dungeon.props]);
 
   return (
     <div className={`dungeon-view dungeon-tier-${tier}`}>
@@ -33,7 +37,7 @@ export function DungeonView() {
         {dungeon.tiles.map((row, y) =>
           row.map((tile, x) => {
             const vis = visibility[y][x];
-            const light = vis === 'visible' ? computeTileLight(x, y, player.pos, torches) : undefined;
+            const light = vis === 'visible' ? computeTileLight(x, y, player.pos, lights) : undefined;
             const floorN = dungeon.tiles[y - 1]?.[x]?.type === 'floor';
             const floorS = dungeon.tiles[y + 1]?.[x]?.type === 'floor';
             const floorE = dungeon.tiles[y]?.[x + 1]?.type === 'floor';
@@ -66,9 +70,12 @@ export function DungeonView() {
           <Torch key={`torch-${torch.x}-${torch.y}`} torch={torch} visibility={visibility[torch.y][torch.x]} />
         ))}
       </div>
+      <div className="decor-layer" style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}>
+        <PropLayer props={dungeon.props ?? []} visibility={visibility} playerPos={player.pos} lights={lights} />
+      </div>
       <FootstepLayer playerPos={player.pos} depth={depth} />
       <div className="entity-layer" style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}>
-        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={torches} lastHit={lastHit} lastPickup={lastPickup} />
+        <EntityLayer entities={entities} visibility={visibility} playerPos={player.pos} torches={lights} lastHit={lastHit} lastPickup={lastPickup} />
       </div>
       <PlayerLight x={player.pos.x} y={player.pos.y} width={dungeon.width} height={dungeon.height} />
       <TravelLayer />

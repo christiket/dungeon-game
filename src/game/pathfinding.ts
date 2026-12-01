@@ -1,4 +1,5 @@
 import type { DungeonLevel, Position, Visibility } from './types';
+import { blockingPropAt } from './dungeon/props';
 
 const STEPS = [
   { dx: 0, dy: -1 },
@@ -10,7 +11,8 @@ const STEPS = [
 const keyOf = (x: number, y: number) => `${x},${y}`;
 
 // Whether the player could ever travel onto this tile by clicking: it must be
-// non-wall and already explored (seen at least once).
+// non-wall and already explored (seen at least once). Solid props count —
+// clicking a chest or shrine walks up to it and uses it.
 export function isTravelable(dungeon: DungeonLevel, visibility: Visibility[][], x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= dungeon.width || y >= dungeon.height) return false;
   return dungeon.tiles[y][x].type !== 'wall' && visibility[y][x] !== 'unseen';
@@ -42,7 +44,7 @@ export function findPath(
       const k = keyOf(nx, ny);
       if (cameFrom.has(k)) continue;
       if (!isTravelable(dungeon, visibility, nx, ny)) continue;
-      if (k !== goal && blocked.has(k)) continue;
+      if (k !== goal && (blocked.has(k) || blockingPropAt(dungeon, nx, ny))) continue;
       cameFrom.set(k, keyOf(current.x, current.y));
       if (k === goal) return rebuild(cameFrom, goal);
       queue.push({ x: nx, y: ny });
@@ -92,7 +94,8 @@ export function nearestReachable(
       const nx = current.x + dx;
       const ny = current.y + dy;
       const k = keyOf(nx, ny);
-      if (seen.has(k) || blocked.has(k) || !isTravelable(dungeon, visibility, nx, ny)) continue;
+      if (seen.has(k) || blocked.has(k) || blockingPropAt(dungeon, nx, ny) || !isTravelable(dungeon, visibility, nx, ny))
+        continue;
       seen.add(k);
       queue.push({ x: nx, y: ny });
     }

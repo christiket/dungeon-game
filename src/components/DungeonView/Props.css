@@ -1,0 +1,85 @@
+.prop {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Out of sight but explored: a dim memory, like remembered floor. */
+.prop.is-remembered {
+  filter: brightness(0.38) saturate(0.5);
+}
+
+.prop.is-animated {
+  animation: prop-frames 0.5s steps(var(--frames)) infinite;
+}
+
+.prop-fountain.is-animated {
+  animation-duration: 0.9s;
+}
+
+@keyframes prop-frames {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(-1 * var(--frames) * var(--w));
+  }
+}
+
+/* Halo and spirit-fire glows: a soft light drawn just before the art. */
+.prop-glow {
+  position: absolute;
+  pointer-events: none;
+}
+
+.prop-glow::before {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  animation: prop-glow 2.4s ease-in-out infinite;
+}
+
+.prop-glow.is-shrine::before {
+  left: -40%;
+  right: -40%;
+  top: -10%;
+  height: 60%;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 220, 120, 0.55), transparent 62%);
+}
+
+.prop-glow.is-brazier::before {
+  left: -70%;
+  right: -70%;
+  top: -55%;
+  height: 120%;
+  background: radial-gradient(circle at 50% 40%, rgba(110, 210, 240, 0.5), transparent 60%);
+  animation-duration: 0.9s;
+}
+
+.prop-glow.is-fountain::before {
+  inset: 10% -35% -15%;
+  background: radial-gradient(ellipse at 50% 60%, rgba(95, 216, 240, 0.4), transparent 62%);
+}
+
+.prop-glow.is-crystal::before {
+  inset: 20% -10% -10%;
+  background: radial-gradient(circle at 50% 70%, rgba(185, 138, 240, 0.45), transparent 60%);
+}
+
+@keyframes prop-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prop.is-animated,
+  .prop-glow::before {
+    animation: none !important;
+  }
+}

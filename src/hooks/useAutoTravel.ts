@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameDispatch, useGameState } from '../context/GameContext';
 import { findPath, isTravelable } from '../game/pathfinding';
+import { blockingPropAt } from '../game/dungeon/props';
 import type { Entity, GameState, Position } from '../game/types';
 
 // Time between auto-travel steps. Each step is an ordinary MOVE_PLAYER, so
@@ -88,8 +89,11 @@ export function useAutoTravel() {
     if (!path || path.length === 0) return stop();
 
     const next = path[0];
-    // Clicking a monster walks up to it and attacks once, then stops.
-    const attacking = monstersOf(state).some((m) => m.pos.x === next.x && m.pos.y === next.y);
+    // Clicking a monster walks up to it and attacks once, then stops; same
+    // for a solid prop (a chest, a shrine): walk up, use it, stop.
+    const attacking =
+      monstersOf(state).some((m) => m.pos.x === next.x && m.pos.y === next.y) ||
+      Boolean(blockingPropAt(state.dungeon, next.x, next.y));
 
     // Pace from when the previous step fired, not from when this render
     // finished, so render time doesn't stretch the interval past STEP_MS.

@@ -6,7 +6,8 @@ import { useCameraMode } from '../cameraMode';
 import { nearestReachable } from '../../game/pathfinding';
 import { blockedByMonsters } from '../../hooks/useAutoTravel';
 import { requestTravel, useTravelTarget } from '../../hooks/travelChannel';
-import type { Position } from '../../game/types';
+import type { Position, PropKind } from '../../game/types';
+import { propBlocks } from '../../game/dungeon/props';
 
 // Pixels per tile on the minimap.
 const CELL = 4;
@@ -22,7 +23,15 @@ const COLORS = {
   player: '#ffffff',
   view: 'rgba(255, 255, 255, 0.35)',
   aim: 'rgba(255, 255, 255, 0.85)',
+  obstacle: '#5a5668',
+  spent: '#55515f',
   target: '#f2c14e',
+};
+
+const PROP_MARKERS: Partial<Record<PropKind, string>> = {
+  shrine: '#ffd76a',
+  fountain: '#5fd8f0',
+  chest: '#ff9a3c',
 };
 
 // Whole-floor overview: everything you've explored, what you can see right
@@ -94,6 +103,20 @@ export function Minimap() {
           ctx.fillStyle = COLORS.stairs;
           ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
         }
+      }
+    }
+
+    // Set dressing once seen: obstacles as solid blocks, and the places worth
+    // a detour (shrine, fountain, chest) as bright markers until used.
+    for (const p of dungeon.props ?? []) {
+      if (visibility[p.y]?.[p.x] === 'unseen') continue;
+      const marker = PROP_MARKERS[p.kind];
+      if (marker) {
+        ctx.fillStyle = p.used ? COLORS.spent : marker;
+        ctx.fillRect(p.x * CELL - 0.5, p.y * CELL - 0.5, CELL + 1, CELL + 1);
+      } else if (propBlocks(p.kind)) {
+        ctx.fillStyle = COLORS.obstacle;
+        ctx.fillRect(p.x * CELL + 0.5, p.y * CELL + 0.5, CELL - 1, CELL - 1);
       }
     }
 
