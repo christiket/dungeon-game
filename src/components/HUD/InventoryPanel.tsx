@@ -4,16 +4,17 @@ import { displayName, isGear, stackCount } from '../../game/items';
 import { ArmorIcon, ItemKindIcon, SwordIcon } from './Icons';
 import { ItemIcon } from '../DungeonView/Sprites';
 import { itemSprite } from '../../game/render/spriteArt';
+import { describe } from './itemText';
 
 // Pixel art when the item has it, otherwise the generic kind icon.
-function ItemArt({ item, size }: { item: Item; size: number }) {
+export function ItemArt({ item, size }: { item: Item; size: number }) {
   return itemSprite(item.name) ? <ItemIcon name={item.name} size={size} /> : <ItemKindIcon kind={item.kind} size={size * 0.6} />;
 }
 
 export const HOTBAR_SLOTS = 8;
 
 // Corner badge: "+N" for fused gear, "×N" for stacked consumables.
-function Badge({ item }: { item: Item }) {
+export function Badge({ item }: { item: Item }) {
   if (isGear(item)) {
     const level = item.fuseLevel ?? 0;
     return level > 0 ? <span className="hud-slot-badge is-fuse">+{level}</span> : null;
@@ -22,20 +23,6 @@ function Badge({ item }: { item: Item }) {
   return count > 1 ? <span className="hud-slot-badge is-stack">×{count}</span> : null;
 }
 
-function describe(item: Item): string {
-  if (item.attackBonus) return `+${item.attackBonus} attack`;
-  if (item.defenseBonus) return `+${item.defenseBonus} defense`;
-  switch (item.effect?.kind) {
-    case 'heal':
-      return `Restores ${item.effect.amount} HP`;
-    case 'damageBoost':
-      return `Permanently +${item.effect.amount} attack`;
-    case 'defenseBoost':
-      return `Permanently +${item.effect.amount} defense`;
-    default:
-      return '';
-  }
-}
 
 function EquipSlot({ item, kind }: { item?: Item; kind: 'weapon' | 'armor' }) {
   const Fallback = kind === 'weapon' ? SwordIcon : ArmorIcon;
