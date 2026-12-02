@@ -4,14 +4,19 @@ import { findPath, isTravelable, nearestReachable } from '../../game/pathfinding
 import { TILE_PX } from '../../game/render/tileArt';
 import type { Position } from '../../game/types';
 import { blockedByMonsters, useAutoTravel } from '../../hooks/useAutoTravel';
-import { publishTravelTarget, useTravelRequests } from '../../hooks/travelChannel';
+import {
+  publishExploring,
+  publishTravelTarget,
+  useExploreRequests,
+  useTravelRequests,
+} from '../../hooks/travelChannel';
 
 // Transparent layer over the map that turns clicks/taps into click-to-travel,
 // and draws the hover route preview and the active destination marker. It
 // owns its own hover state so mouse movement never re-renders the tile grid.
 export function TravelLayer() {
   const state = useGameState();
-  const { target, travelTo } = useAutoTravel();
+  const { target, exploring, travelTo, explore, stop } = useAutoTravel();
   const [hover, setHover] = useState<Position | null>(null);
   const { dungeon, visibility } = state;
   const player = state.entities[state.playerId];
@@ -27,8 +32,35 @@ export function TravelLayer() {
     ),
   );
 
+  // Explore button (HUD) and the X key both toggle auto-explore.
+  const toggleExplore = useCallback(() => (exploring ? stop() : explore()), [exploring, stop, explore]);
+  useExploreRequests(toggleExplore);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() === 'x') toggleExplore();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleExplore]);
+
   useEffect(() => publishTravelTarget(target), [target]);
-  useEffect(() => () => publishTravelTarget(null), []);
+  useEffect(() => publishExploring(exploring), [exploring]);
+  useEffect(
+    () => () => {
+      publishTravelTarget(null);
+      publishExploring(false);
+    },
+    [],
+  );
+
+  // A tap into the dark or onto a wall still heads that way: snap it to the
+  // nearest reachable tile, like the minimap does.
+  const goTo = (pos: Position) => {
+    if (isTravelable(dungeon, visibility, pos.x, pos.y)) return travelTo(pos);
+    const spot = nearestReachable(dungeon, visibility, player.pos, pos, blockedByMonsters(state));
+    if (spot) travelTo(spot);
+  };
 
   const tileAt = (event: MouseEvent<HTMLDivElement>): Position => {
     // getBoundingClientRect includes the camera's zoom/pan transform, so dividing
@@ -63,7 +95,7 @@ export function TravelLayer() {
       style={{ width: dungeon.width * TILE_PX, height: dungeon.height * TILE_PX }}
       onMouseMove={onMove}
       onMouseLeave={() => setHover(null)}
-      onClick={(event) => travelTo(tileAt(event))}
+      onClick={(event) => goTo(tileAt(event))}
     >
       {preview?.slice(0, -1).map((p) => (
         <div key={`${p.x},${p.y}`} className="travel-dot" style={box(p)} />

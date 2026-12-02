@@ -458,7 +458,7 @@ function glaze(placer: Placer, dungeon: DungeonLevel, room: Room, xs: number[]) 
   }
 }
 
-// The altar: pray to see the whole floor. It wants the middle of the far
+// The altar: pray for a blessing (+2 defense, +5 max HP). It wants the middle of the far
 // wall, but a corridor often enters right there, so it slides along the wall
 // (or into the room) until it finds a spot that blocks nothing.
 function dressChancel(placer: Placer, dungeon: DungeonLevel, room: Room) {

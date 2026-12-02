@@ -91,3 +91,38 @@ describe('nearestReachable', () => {
     expect(nearestReachable(dungeon, visibility, { x: 1, y: 1 }, { x: 2, y: 1 }, blocked)).toBeNull();
   });
 });
+
+describe('auto-explore', () => {
+  it('walks a whole floor, finding the stairs and picking up every item', async () => {
+    const { gameReducer } = await import('../game/reducer');
+    const { nextExploreGoal } = await import('../game/pathfinding');
+    type S = import('../game/types').GameState;
+    for (const seed of [3, 11, 27]) {
+      let state = gameReducer({} as S, { type: 'NEW_GAME', seed });
+      // A peaceful floor: no monsters, just the layout and the loot.
+      state = {
+        ...state,
+        entities: Object.fromEntries(Object.entries(state.entities).filter(([, e]) => e.isPlayer || e.groundItem)),
+      };
+      const skip = new Set<string>();
+      for (let step = 0; step < 4000; step++) {
+        const player = state.entities[state.playerId];
+        const items = new Set(
+          Object.values(state.entities)
+            .filter((e) => e.groundItem && state.visibility[e.pos.y][e.pos.x] !== 'unseen')
+            .map((e) => `${e.pos.x},${e.pos.y}`),
+        );
+        const goal = nextExploreGoal(state.dungeon, state.visibility, player.pos, new Set(), items, skip);
+        if (!goal) break;
+        const path = findPath(state.dungeon, state.visibility, player.pos, goal)!;
+        const next = path[0];
+        state = gameReducer(state, { type: 'MOVE_PLAYER', direction: { dx: next.x - player.pos.x, dy: next.y - player.pos.y } });
+        const now = state.entities[state.playerId].pos;
+        if (now.x === goal.x && now.y === goal.y) skip.add(`${now.x},${now.y}`);
+      }
+      const stairs = state.dungeon.tiles.flatMap((row, y) => row.map((t, x) => ({ t, x, y }))).find((c) => c.t.type === 'stairsDown')!;
+      expect(state.visibility[stairs.y][stairs.x]).not.toBe('unseen');
+      expect(Object.values(state.entities).filter((e) => e.groundItem)).toHaveLength(0);
+    }
+  });
+});

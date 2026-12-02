@@ -35,6 +35,7 @@ export function MainMenuScreen({ onShowHistory }: MainMenuScreenProps) {
       <div className="splash-controls">
         <KeyHint keys={['W', 'A', 'S', 'D']} label="Move / attack" />
         <KeyHint keys={['Click']} label="Travel" />
+        <KeyHint keys={['X']} label="Explore" />
         <KeyHint keys={['Enter']} label="Take stairs" />
         <KeyHint keys={['1–8']} label="Use item" />
       </div>

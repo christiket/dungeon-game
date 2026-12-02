@@ -354,10 +354,15 @@ describe('bumping props', () => {
     expect(outcomes).toEqual(new Set(['loot', 'ambush']));
   });
 
-  it('praying at the altar reveals the whole floor', () => {
+  it('praying at the altar blesses you: +2 defense, +5 max HP, full heal', () => {
     const { before, after } = bump('altar');
-    expect(before.visibility.flat().some((v) => v === 'unseen')).toBe(true);
-    expect(after.visibility.flat().some((v) => v === 'unseen')).toBe(false);
+    const was = before.entities[before.playerId];
+    const now = after.entities[after.playerId];
+    expect(now.combat!.defense).toBe(was.combat!.defense + 2);
+    expect(now.health!.maxHp).toBe(was.health!.maxHp + 5);
+    expect(now.health!.hp).toBe(now.health!.maxHp);
+    // No longer reveals the map.
+    expect(after.visibility.flat().some((v) => v === 'unseen')).toBe(true);
     expect(after.dungeon.props![0].used).toBe(true);
   });
 

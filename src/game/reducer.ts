@@ -360,14 +360,22 @@ function interactWithProp(state: GameState, prop: Prop, player: Entity): PropOut
   }
 
   if (prop.kind === 'altar') {
-    // Prayer: the whole floor's layout, stairs included, comes to mind.
-    const visibility = state.visibility.map((row) => row.map((v) => (v === 'unseen' ? 'remembered' : v)));
+    // Prayer: the cathedral's blessing hardens you. +2 defense, +5 max HP,
+    // and a full heal.
+    const combat = player.combat!;
+    const maxHp = health.maxHp + 5;
     return {
-      ...base,
       dungeon: replaceProp(state.dungeon, { ...prop, used: true }),
-      visibility,
-      log: ['You pray at the altar. The halls of this floor unfold in your mind.'],
-      event: { pos: at, text: 'Map revealed!', tone: 'fuse' },
+      entities: {
+        ...base.entities,
+        [player.id]: {
+          ...player,
+          health: { maxHp, hp: maxHp },
+          combat: { ...combat, defense: combat.defense + 2 },
+        },
+      },
+      log: ['You pray at the altar. Blessed: +2 defense, +5 max HP.'],
+      event: { pos: at, text: 'Blessed! +2 DEF +5 HP', tone: 'heal' },
     };
   }
 

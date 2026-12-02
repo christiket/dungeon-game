@@ -642,27 +642,58 @@ button.hud-slot:active {
   transition: transform 0.05s linear;
 }
 
-.hud .touch-stairs {
+/* Right-hand action column: Explore, and Stairs / Descend. */
+.touch-actions {
   position: absolute;
-  z-index: 1;
-  right: calc(env(safe-area-inset-right) + 16px);
-  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  right: calc(env(safe-area-inset-right) + 14px);
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud .touch-action {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  width: 72px;
-  height: 72px;
-  padding: 0;
   justify-content: center;
+  gap: 2px;
+  width: 60px;
+  height: 60px;
+  padding: 0;
   border-radius: 50%;
+  border: 1px solid var(--hud-border-strong);
+  background: var(--hud-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--hud-text);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: touch-stairs-in 0.2s ease-out;
+}
+
+.hud .touch-action:active {
+  transform: scale(0.94);
+}
+
+/* Exploring: lit up, and tapping it stops. */
+.hud .touch-action.is-active {
+  border-color: var(--hud-accent);
+  color: #e4ddff;
+  box-shadow: 0 0 16px rgba(157, 140, 240, 0.55);
+}
+
+/* Standing on the stairs: the way down glows gold. */
+.hud .touch-action.is-stairs {
+  width: 68px;
+  height: 68px;
   border: 2px solid var(--hud-xp);
   background: radial-gradient(circle at 35% 30%, #4a3a18, #1e1608);
   color: var(--hud-xp);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
   box-shadow: 0 0 18px rgba(242, 193, 78, 0.45);
   animation: touch-stairs-in 0.2s ease-out, hud-glow 1.6s ease-in-out 0.2s infinite;
 }
@@ -866,9 +897,9 @@ button.hud-slot:active {
   }
 }
 
-/* Portrait phones: the stairs button sits above the hotbar. */
+/* Portrait phones: the action buttons sit above the hotbar. */
 @media (max-width: 640px) {
-  .hud .touch-stairs {
-    bottom: calc(env(safe-area-inset-bottom) + 88px);
+  .touch-actions {
+    bottom: calc(env(safe-area-inset-bottom) + 84px);
   }
 }

@@ -102,3 +102,44 @@ export function nearestReachable(
   }
   return best;
 }
+
+// Auto-explore: the nearest place worth walking to, by walking distance.
+// That's a known item lying on the floor, or the edge of the map you've
+// seen (an explored tile next to one you haven't). `skip` holds edges that
+// turned out not to open anything up, so explore doesn't keep returning to
+// them. Returns null once the whole reachable floor is explored.
+export function nextExploreGoal(
+  dungeon: DungeonLevel,
+  visibility: Visibility[][],
+  from: Position,
+  blocked: ReadonlySet<string> = new Set(),
+  items: ReadonlySet<string> = new Set(),
+  skip: ReadonlySet<string> = new Set(),
+): Position | null {
+  const isFrontier = (x: number, y: number) =>
+    STEPS.some(({ dx, dy }) => {
+      const nx = x + dx;
+      const ny = y + dy;
+      return nx >= 0 && ny >= 0 && nx < dungeon.width && ny < dungeon.height && visibility[ny][nx] === 'unseen';
+    });
+
+  const seen = new Set([keyOf(from.x, from.y)]);
+  const queue: Position[] = [from];
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (head > 0) {
+      const k = keyOf(current.x, current.y);
+      if (items.has(k) || (!skip.has(k) && isFrontier(current.x, current.y))) return current;
+    }
+    for (const { dx, dy } of STEPS) {
+      const nx = current.x + dx;
+      const ny = current.y + dy;
+      const k = keyOf(nx, ny);
+      if (seen.has(k) || blocked.has(k) || blockingPropAt(dungeon, nx, ny) || !isTravelable(dungeon, visibility, nx, ny))
+        continue;
+      seen.add(k);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return null;
+}

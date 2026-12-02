@@ -39,3 +39,40 @@ export function useTravelTarget(): Position | null {
     () => target,
   );
 }
+
+// Auto-explore, started from the HUD (or the X key) and run by the map's
+// TravelLayer, which reports back whether it's exploring.
+type ExploreHandler = () => void;
+const exploreHandlers = new Set<ExploreHandler>();
+
+export function requestExplore() {
+  exploreHandlers.forEach((handle) => handle());
+}
+
+export function useExploreRequests(handle: ExploreHandler) {
+  useEffect(() => {
+    exploreHandlers.add(handle);
+    return () => {
+      exploreHandlers.delete(handle);
+    };
+  }, [handle]);
+}
+
+let exploring = false;
+const exploreListeners = new Set<() => void>();
+
+export function publishExploring(next: boolean) {
+  if (next === exploring) return;
+  exploring = next;
+  exploreListeners.forEach((listener) => listener());
+}
+
+export function useExploring(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      exploreListeners.add(listener);
+      return () => exploreListeners.delete(listener);
+    },
+    () => exploring,
+  );
+}

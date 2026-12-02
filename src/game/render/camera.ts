@@ -27,13 +27,20 @@ export function pickZoom(w: number, h: number): number {
   return Math.max(compact ? PHONE_MIN_ZOOM : MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(fit * 2) / 2));
 }
 
-// Center on `focus` but never show past the map edge; if the map is smaller
-// than the screen on an axis, center the whole map on that axis instead.
-export function axisOffset(view: number, mapSize: number, focus: number, zoom: number): number {
+// Center on `focus` but never show past the map edge (more than `slack`
+// px); if the map is smaller than the screen on an axis, center the whole
+// map on that axis instead.
+export function axisOffset(view: number, mapSize: number, focus: number, zoom: number, slack = 0): number {
   const scaled = mapSize * zoom;
   if (scaled <= view) return Math.round((view - scaled) / 2);
   const ideal = view / 2 - focus * zoom;
-  return Math.round(Math.min(0, Math.max(view - scaled, ideal)));
+  return Math.round(Math.min(slack, Math.max(view - scaled - slack, ideal)));
+}
+
+// On phones the HUD covers the screen's corners and edges, so the camera may
+// pan this far past the map edge to keep the knight clear of it.
+function edgeSlack(view: number, w: number, h: number): number {
+  return isCompact(w, h) ? Math.min(160, view * 0.3) : 0;
 }
 
 // Whole-floor view: fit the map between the HUD bars, centered.
@@ -65,5 +72,9 @@ export function frameFor(
   const zoom = pickZoom(view.w, view.h);
   const fx = MAP_PADDING + (focus.x + 0.5) * TILE_PX;
   const fy = MAP_PADDING + (focus.y + 0.5) * TILE_PX;
-  return { zoom, tx: axisOffset(view.w, mapW, fx, zoom), ty: axisOffset(view.h, mapH, fy, zoom) };
+  return {
+    zoom,
+    tx: axisOffset(view.w, mapW, fx, zoom, edgeSlack(view.w, view.w, view.h)),
+    ty: axisOffset(view.h, mapH, fy, zoom, edgeSlack(view.h, view.w, view.h)),
+  };
 }

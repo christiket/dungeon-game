@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameState } from '../../context/GameContext';
 import { StairsIcon } from './Icons';
+import { exploreGoal } from '../../hooks/useAutoTravel';
+import { requestExplore, requestTravel, useExploring } from '../../hooks/travelChannel';
+import type { GameState } from '../../game/types';
 
 type Dir = 'up' | 'down' | 'left' | 'right';
 interface Point {
@@ -69,15 +72,45 @@ function saveRest(p: Point) {
   }
 }
 
+function CompassIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" />
+      <path d="M13 7l-2 4-4 2 2-4z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <rect x="4" y="4" width="10" height="10" rx="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+function stairsOf(dungeon: GameState['dungeon']): Point | null {
+  const { tiles } = dungeon;
+  for (let y = 0; y < tiles.length; y++)
+    for (let x = 0; x < tiles[y].length; x++) if (tiles[y][x].type === 'stairsDown') return { x, y };
+  return null;
+}
+
 // A floating thumbstick for touch screens. Put a thumb down anywhere on the
 // dungeon (left or right hand, high or low) and drag: the pad appears under
 // it and walks that way; it then rests where you left it. A quick tap on the
 // map without dragging still travels there. The pad itself can be tapped or
-// held too. A stairs button appears while you stand on the way down.
+// held too. On the right: Explore walks to the nearest unexplored area (again
+// and again, until something shows up), and Stairs walks to the way down once
+// you've seen it, then turns into Descend when you're on it.
 export function TouchControls() {
   const state = useGameState();
   const player = state.entities[state.playerId];
   const onStairs = state.dungeon.tiles[player.pos.y]?.[player.pos.x]?.type === 'stairsDown';
+  const stairs = useMemo(() => stairsOf(state.dungeon), [state.dungeon]);
+  const stairsKnown = !!stairs && state.visibility[stairs.y]?.[stairs.x] !== 'unseen';
+  const exploring = useExploring();
+  const canExplore = useMemo(() => exploreGoal(state) !== null, [state]);
 
   const [rest, setRest] = useState<Point>(loadRest);
   // Where the pad is drawn right now (the rest spot, or under a thumb).
@@ -211,12 +244,35 @@ export function TouchControls() {
           aria-hidden="true"
         />
       </div>
-      {onStairs && (
-        <button className="touch-stairs" onClick={() => press('Enter')} aria-label="Take the stairs down">
-          <StairsIcon size={20} />
-          <span>Descend</span>
-        </button>
-      )}
+      <div className="touch-actions">
+        {(exploring || canExplore) && (
+          <button
+            className={`touch-action${exploring ? ' is-active' : ''}`}
+            onClick={() => requestExplore()}
+            aria-label={exploring ? 'Stop exploring' : 'Explore: walk to the nearest unexplored area'}
+          >
+            {exploring ? <StopIcon /> : <CompassIcon />}
+            <span>{exploring ? 'Stop' : 'Explore'}</span>
+          </button>
+        )}
+        {onStairs ? (
+          <button className="touch-action is-stairs" onClick={() => press('Enter')} aria-label="Take the stairs down">
+            <StairsIcon size={20} />
+            <span>Descend</span>
+          </button>
+        ) : (
+          stairsKnown && (
+            <button
+              className="touch-action"
+              onClick={() => requestTravel(stairs!)}
+              aria-label="Walk to the stairs"
+            >
+              <StairsIcon size={20} />
+              <span>Stairs</span>
+            </button>
+          )
+        )}
+      </div>
     </>
   );
 }

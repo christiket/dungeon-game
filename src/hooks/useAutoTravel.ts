@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameDispatch, useGameState } from '../context/GameContext';
-import { findPath, isTravelable } from '../game/pathfinding';
+import { findPath, isTravelable, nextExploreGoal } from '../game/pathfinding';
 import { blockingPropAt } from '../game/dungeon/props';
 import type { Entity, GameState, Position } from '../game/types';
 
@@ -17,6 +17,21 @@ export function blockedByMonsters(state: GameState): Set<string> {
   return new Set(monstersOf(state).map((m) => `${m.pos.x},${m.pos.y}`));
 }
 
+// Known items on the floor, for auto-explore to pick up on the way.
+export function knownItems(state: GameState): Set<string> {
+  return new Set(
+    Object.values(state.entities)
+      .filter((e) => e.groundItem && state.visibility[e.pos.y]?.[e.pos.x] !== 'unseen')
+      .map((e) => `${e.pos.x},${e.pos.y}`),
+  );
+}
+
+// Where auto-explore would head next from here, or null when done.
+export function exploreGoal(state: GameState, skip: ReadonlySet<string> = new Set()): Position | null {
+  const player = state.entities[state.playerId];
+  return nextExploreGoal(state.dungeon, state.visibility, player.pos, blockedByMonsters(state), knownItems(state), skip);
+}
+
 function visibleMonsterIds(state: GameState): Set<string> {
   return new Set(
     monstersOf(state)
@@ -31,20 +46,35 @@ interface Watch {
   seenMonsters: Set<string>;
 }
 
-// Click-to-travel. Walks the player toward `target` one turn at a time and
-// stops on its own when anything worth reacting to happens: taking damage, a
-// new monster coming into view, arriving, the route closing, or any key press.
+// Click-to-travel, plus auto-explore. Walks the player toward `target` one
+// turn at a time and stops on its own when anything worth reacting to
+// happens: taking damage, a new monster coming into view, arriving, the route
+// closing, or any key press. Exploring keeps picking the next unexplored edge
+// (or known item) as each one is reached, until the floor is done.
 export function useAutoTravel() {
   const state = useGameState();
   const dispatch = useGameDispatch();
   const [target, setTarget] = useState<Position | null>(null);
+  const [exploring, setExploring] = useState(false);
   const watchRef = useRef<Watch | null>(null);
   const lastStepAt = useRef(0);
+  // Explore edges we reached that didn't reveal anything new.
+  const skipRef = useRef(new Set<string>());
 
   const stop = useCallback(() => {
     watchRef.current = null;
     setTarget(null);
+    setExploring(false);
   }, []);
+
+  const begin = useCallback(() => {
+    const player = state.entities[state.playerId];
+    watchRef.current = {
+      hp: player.health?.hp ?? 0,
+      depth: state.depth,
+      seenMonsters: visibleMonsterIds(state),
+    };
+  }, [state]);
 
   const travelTo = useCallback(
     (pos: Position) => {
@@ -52,20 +82,31 @@ export function useAutoTravel() {
       if (state.status !== 'playing' || player.action === 'dead') return;
       if (!isTravelable(state.dungeon, state.visibility, pos.x, pos.y)) return;
       if (player.pos.x === pos.x && player.pos.y === pos.y) return;
-      watchRef.current = {
-        hp: player.health?.hp ?? 0,
-        depth: state.depth,
-        seenMonsters: visibleMonsterIds(state),
-      };
+      begin();
+      setExploring(false);
       setTarget(pos);
     },
-    [state],
+    [state, begin],
   );
 
-  // Any key cancels travel (arrow keys then move manually as usual).
+  const explore = useCallback(() => {
+    const player = state.entities[state.playerId];
+    if (state.status !== 'playing' || player.action === 'dead') return;
+    skipRef.current = new Set();
+    const goal = exploreGoal(state);
+    if (!goal) return;
+    begin();
+    setExploring(true);
+    setTarget(goal);
+  }, [state, begin]);
+
+  // Any key cancels travel (arrow keys then move manually as usual), except
+  // X, which toggles exploring itself.
   useEffect(() => {
     if (!target) return;
-    const onKey = () => stop();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'x') stop();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [target, stop]);
@@ -83,9 +124,23 @@ export function useAutoTravel() {
     const visible = visibleMonsterIds(state);
     for (const id of visible) if (!watch.seenMonsters.has(id)) return stop();
 
-    if (player.pos.x === target.x && player.pos.y === target.y) return stop();
+    let goal = target;
+    if (exploring) {
+      const here = `${player.pos.x},${player.pos.y}`;
+      // Standing on an edge that's still an edge: it hides nothing, skip it.
+      if (player.pos.x === target.x && player.pos.y === target.y) skipRef.current.add(here);
+      const next = exploreGoal(state, skipRef.current);
+      if (!next) return stop();
+      if (next.x !== target.x || next.y !== target.y) {
+        setTarget(next);
+        return;
+      }
+      goal = next;
+    }
 
-    const path = findPath(state.dungeon, state.visibility, player.pos, target, blockedByMonsters(state));
+    if (player.pos.x === goal.x && player.pos.y === goal.y) return stop();
+
+    const path = findPath(state.dungeon, state.visibility, player.pos, goal, blockedByMonsters(state));
     if (!path || path.length === 0) return stop();
 
     const next = path[0];
@@ -104,7 +159,7 @@ export function useAutoTravel() {
       if (attacking) stop();
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [state, target, dispatch, stop]);
+  }, [state, target, exploring, dispatch, stop]);
 
-  return { target, travelTo, stop };
+  return { target, exploring, travelTo, explore, stop };
 }
