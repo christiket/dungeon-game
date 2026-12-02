@@ -101,11 +101,6 @@
   image-rendering: pixelated;
 }
 
-@media (max-width: 640px), (max-height: 520px) {
-  .hud-minimap {
-    display: none;
-  }
-}
 
 .hud-bottom-center {
   bottom: 16px;
@@ -291,10 +286,20 @@
   gap: 8px;
 }
 
-.hud-location-head {
+.hud .hud-location-head {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.hud-location-caret {
+  display: none;
 }
 
 .hud-location-name {
@@ -780,8 +785,56 @@ button.hud-slot:active {
     color: var(--hud-muted);
     font-variant-numeric: tabular-nums;
   }
-  .hud-depth-pips,
+  /* The pill is a button: tap it to open the floor picker. */
+  .hud .hud-location-head {
+    cursor: pointer;
+  }
+  .hud-location-caret {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-left: 2px;
+    border: 4px solid transparent;
+    border-top: 5px solid var(--hud-muted);
+    border-bottom-width: 0;
+    transition: transform 0.15s;
+  }
+  .hud-location.is-open .hud-location-caret {
+    transform: rotate(180deg);
+  }
   .hud-location-meta {
+    display: none;
+  }
+  .hud-depth-pips {
+    display: none;
+  }
+  .hud-location.is-open {
+    gap: 8px;
+  }
+  .hud-location.is-open .hud-depth-pips {
+    display: flex;
+  }
+  .hud-depth-pips .hud-pip {
+    min-width: 30px;
+    height: 30px;
+  }
+
+  /* Small minimap under the camera switch; still tap-to-travel. */
+  .hud-minimap {
+    padding: 5px;
+  }
+  .hud-minimap canvas {
+    width: 132px !important;
+    height: auto !important;
+  }
+
+  /* Equipped gear already shows in the attack/defense chips, so the bar
+     keeps just the items you can use, and disappears when you have none. */
+  .hud-slot-equip,
+  .hud-hotbar-divider {
+    display: none;
+  }
+  .hud-hotbar:not(:has(button.hud-slot)) {
     display: none;
   }
 
@@ -809,9 +862,6 @@ button.hud-slot:active {
   }
   /* Only what you carry: empty backpack slots are hidden. */
   .hud-slot.is-empty:not(.hud-slot-equip) {
-    display: none;
-  }
-  .hud-hotbar:not(:has(button.hud-slot)) .hud-hotbar-divider {
     display: none;
   }
 }

@@ -4,15 +4,27 @@ import { TILE_PX } from './tileArt';
 // Roughly how many tiles fit across / down the screen.
 const VIEW_TILES_X = 22;
 const VIEW_TILES_Y = 14;
+// Phones show fewer tiles, but not so few the knight fills the screen.
+const PHONE_TILES_X = 11;
+const PHONE_TILES_Y = 10;
 const MIN_ZOOM = 2;
+const PHONE_MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 // Matches .dungeon-view padding.
 export const MAP_PADDING = 12;
 
+// Same breakpoints as the compact HUD (Hud.css).
+export function isCompact(w: number, h: number): boolean {
+  return w <= 640 || h <= 520;
+}
+
 export function pickZoom(w: number, h: number): number {
-  const fit = Math.min(w / (VIEW_TILES_X * TILE_PX), h / (VIEW_TILES_Y * TILE_PX));
+  const compact = isCompact(w, h);
+  const tilesX = w <= 640 ? PHONE_TILES_X : VIEW_TILES_X;
+  const tilesY = h <= 520 ? PHONE_TILES_Y : VIEW_TILES_Y;
+  const fit = Math.min(w / (tilesX * TILE_PX), h / (tilesY * TILE_PX));
   // Half steps keep the pixel art from shimmering at odd scales.
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(fit * 2) / 2));
+  return Math.max(compact ? PHONE_MIN_ZOOM : MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(fit * 2) / 2));
 }
 
 // Center on `focus` but never show past the map edge; if the map is smaller
