@@ -561,86 +561,44 @@ button.hud-slot:active {
   pointer-events: none;
 }
 
-/* The d-pad, pinned at bottom centre. */
+/* The d-pad, pinned at bottom centre: pixel art (see PadArt), 160px. */
 .touch-pad {
   position: absolute;
-  left: calc(50% - 56px);
-  bottom: calc(env(safe-area-inset-bottom) + 18px);
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
+  left: calc(50% - 80px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  width: 160px;
+  height: 160px;
+  line-height: 0;
   pointer-events: auto;
   touch-action: none;
-  opacity: 0.8;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0 30%, rgba(14, 14, 22, 0.55) 31% 100%);
-  border: 1px solid var(--hud-border-strong);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.touch-pad.is-held {
-  opacity: 1;
+/* Pixel palette, matching the dungeon's dusky stone. */
+.pad-shadow {
+  fill: rgba(0, 0, 0, 0.45);
 }
-
-/* Chevrons at the four compass points. */
-.touch-pad-arrow {
-  position: absolute;
-  width: 0;
-  height: 0;
-  border: 7px solid transparent;
-  opacity: 0.55;
-  transition: opacity 0.1s;
+.pad-outline {
+  fill: #0c0a12;
 }
-
-.touch-pad-arrow.is-up {
-  top: 10px;
-  left: calc(50% - 7px);
-  border-bottom: 9px solid var(--hud-text);
-  border-top-width: 0;
+.pad-body {
+  fill: #3a3550;
 }
-
-.touch-pad-arrow.is-down {
-  bottom: 10px;
-  left: calc(50% - 7px);
-  border-top: 9px solid var(--hud-text);
-  border-bottom-width: 0;
+.pad-light {
+  fill: #5e5880;
 }
-
-.touch-pad-arrow.is-left {
-  left: 10px;
-  top: calc(50% - 7px);
-  border-right: 9px solid var(--hud-text);
-  border-left-width: 0;
+.pad-dark,
+.pad-hub {
+  fill: #25212f;
 }
-
-.touch-pad-arrow.is-right {
-  right: 10px;
-  top: calc(50% - 7px);
-  border-left: 9px solid var(--hud-text);
-  border-right-width: 0;
+.pad-arrow {
+  fill: #cfc8e6;
 }
-
-.touch-pad.is-up .touch-pad-arrow.is-up,
-.touch-pad.is-down .touch-pad-arrow.is-down,
-.touch-pad.is-left .touch-pad-arrow.is-left,
-.touch-pad.is-right .touch-pad-arrow.is-right {
-  opacity: 1;
-  filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.9));
+.pad-arm.is-held .pad-body {
+  fill: #2d2940;
 }
-
-/* The knob follows the thumb (offset set inline). */
-.touch-pad-nub {
-  position: absolute;
-  left: calc(50% - 18px);
-  top: calc(50% - 18px);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--hud-border-strong);
-  transition: transform 0.05s linear;
+.pad-arm.is-held .pad-arrow {
+  fill: #f2c14e;
 }
 
 /* Right-hand column, bottom up: Explore, Stairs / Descend, items, then
@@ -660,103 +618,126 @@ button.hud-slot:active {
   pointer-events: none;
 }
 
-.touch-divider {
-  flex: none;
-  width: 28px;
-  height: 1px;
-  background: var(--hud-border-strong);
-}
 
-.hud .touch-item {
+/* Pixel frame shared by the column's buttons: square, with a 3px outline
+   drawn by box-shadows so the corners come out notched like pixel art, a
+   lit top edge and a shaded bottom edge. */
+.hud .touch-item,
+.hud .touch-action {
   position: relative;
   flex: none;
   pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  margin: 3px;
   padding: 0;
-  border-radius: 12px;
-  border: 1px solid var(--hud-border-strong);
-  background: var(--hud-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  border: 0;
+  border-radius: 0;
+  background: #3a3550;
+  color: #cfc8e6;
+  box-shadow:
+    0 -3px 0 0 #0c0a12,
+    0 3px 0 0 #0c0a12,
+    -3px 0 0 0 #0c0a12,
+    3px 0 0 0 #0c0a12,
+    inset 0 3px 0 0 #5e5880,
+    inset 0 -3px 0 0 #25212f,
+    0 6px 0 0 rgba(0, 0, 0, 0.45);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hud .touch-item:active {
-  transform: scale(0.94);
+.hud .touch-item {
+  width: 52px;
+  height: 52px;
+}
+
+.hud .touch-action {
+  flex-direction: column;
+  gap: 5px;
+  width: 64px;
+  height: 64px;
+  font-family: 'Silkscreen', system-ui, sans-serif;
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  animation: touch-stairs-in 0.15s steps(3, end);
+}
+
+/* Pressed: sinks one pixel step and loses its highlight. */
+.hud .touch-item:active,
+.hud .touch-action:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 -3px 0 0 #0c0a12,
+    0 3px 0 0 #0c0a12,
+    -3px 0 0 0 #0c0a12,
+    3px 0 0 0 #0c0a12,
+    inset 0 -3px 0 0 #25212f;
 }
 
 /* Equipped gear: a gold frame, and not pressable. */
 .hud .touch-item.is-gear {
-  border-color: rgba(242, 193, 78, 0.45);
-}
-
-.hud .touch-item.is-fused {
-  border-color: rgba(255, 207, 90, 0.7);
+  background: #2c2838;
   box-shadow:
-    inset 0 0 10px rgba(255, 207, 90, 0.25),
-    0 0 8px rgba(255, 207, 90, 0.25);
+    0 -3px 0 0 #0c0a12,
+    0 3px 0 0 #0c0a12,
+    -3px 0 0 0 #0c0a12,
+    3px 0 0 0 #0c0a12,
+    inset 0 3px 0 0 #8a6a28,
+    inset 0 -3px 0 0 #3a2a0e,
+    0 6px 0 0 rgba(0, 0, 0, 0.45);
 }
 
-.hud .touch-action {
+.hud .touch-item.is-gear:active {
+  transform: none;
+}
+
+.hud .touch-item.is-gear.is-fused {
+  background: #3a2f1a;
+}
+
+.touch-divider {
   flex: none;
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--hud-border-strong);
-  background: var(--hud-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--hud-text);
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  animation: touch-stairs-in 0.2s ease-out;
+  width: 24px;
+  height: 3px;
+  margin: 2px 0;
+  background: #0c0a12;
 }
 
-.hud .touch-action:active {
-  transform: scale(0.94);
-}
-
-/* Exploring: lit up, and tapping it stops. */
+/* Exploring: lit violet, and tapping it stops. */
 .hud .touch-action.is-active {
-  border-color: var(--hud-accent);
+  background: #4a3f7a;
   color: #e4ddff;
-  box-shadow: 0 0 16px rgba(157, 140, 240, 0.55);
 }
 
-/* Standing on the stairs: the way down glows gold. */
+/* Standing on the stairs: the way down glows gold, in steps. */
 .hud .touch-action.is-stairs {
-  width: 68px;
-  height: 68px;
-  border: 2px solid var(--hud-xp);
-  background: radial-gradient(circle at 35% 30%, #4a3a18, #1e1608);
-  color: var(--hud-xp);
-  box-shadow: 0 0 18px rgba(242, 193, 78, 0.45);
-  animation: touch-stairs-in 0.2s ease-out, hud-glow 1.6s ease-in-out 0.2s infinite;
+  background: #5a4318;
+  color: #ffd76a;
+  box-shadow:
+    0 -3px 0 0 #1a1206,
+    0 3px 0 0 #1a1206,
+    -3px 0 0 0 #1a1206,
+    3px 0 0 0 #1a1206,
+    inset 0 3px 0 0 #8a6a28,
+    inset 0 -3px 0 0 #3a2a0e,
+    0 0 0 6px rgba(242, 193, 78, 0.28);
+  animation:
+    touch-stairs-in 0.15s steps(3, end),
+    pixel-glow 1.2s steps(2, end) infinite;
+}
+
+@keyframes pixel-glow {
+  50% {
+    filter: brightness(1.3);
+  }
 }
 
 @keyframes touch-stairs-in {
   from {
     transform: scale(0.6);
     opacity: 0;
-  }
-}
-
-@keyframes hud-glow {
-  50% {
-    box-shadow: 0 0 28px rgba(242, 193, 78, 0.75);
   }
 }
 

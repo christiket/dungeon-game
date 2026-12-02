@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react';
 import { useGameDispatch, useGameState } from '../../context/GameContext';
-import { StairsIcon } from './Icons';
 import { Badge, ItemArt } from './InventoryPanel';
 import { describe } from './itemText';
 import { exploreGoal } from '../../hooks/useAutoTravel';
@@ -17,9 +16,7 @@ const KEY: Record<Dir, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'Arro
 const FIRST_REPEAT_MS = 220;
 const REPEAT_MS = 130;
 // Within this distance of the pad's centre nothing is held.
-const DEAD_ZONE = 12;
-// How far the knob leans out (px).
-const KNOB_REACH = 18;
+const DEAD_ZONE = 14;
 
 // The pad drives the game through the same key events as the keyboard, so
 // it moves, attacks, and cancels auto-travel exactly like the arrow keys.
@@ -33,22 +30,29 @@ function dirOf(dx: number, dy: number): Dir | null {
   return dy > 0 ? 'down' : 'up';
 }
 
-function CompassIcon() {
+// Tiny pixel icons from rows of '#' (filled) and '.', at a whole 3 screen px
+// per pixel so they stay crisp.
+function PixelIcon({ rows, scale = 3 }: { rows: string[]; scale?: number }) {
+  const cells: Array<[number, number]> = [];
+  rows.forEach((row, y) => [...row].forEach((c, x) => c === '#' && cells.push([x, y])));
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <circle cx="10" cy="10" r="8" />
-      <path d="M13 7l-2 4-4 2 2-4z" fill="currentColor" stroke="none" />
+    <svg
+      width={rows[0].length * scale}
+      height={rows.length * scale}
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {cells.map(([x, y]) => (
+        <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />
+      ))}
     </svg>
   );
 }
 
-function StopIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <rect x="4" y="4" width="10" height="10" rx="2" fill="currentColor" />
-    </svg>
-  );
-}
+const COMPASS = ['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'];
+const STOP = ['.......', '.#####.', '.#####.', '.#####.', '.#####.', '.#####.', '.......'];
+const STAIRS = ['##.....', '.#.....', '.###...', '...#...', '...###.', '.....#.', '.....##'];
 
 function stairsOf(dungeon: GameState['dungeon']): Position | null {
   const { tiles } = dungeon;
@@ -74,12 +78,56 @@ function GearChip({ item, kind }: { item?: Item; kind: 'weapon' | 'armor' }) {
   );
 }
 
-// A held, centre-bottom d-pad: press an arrow to step, hold to keep
-// walking, slide your thumb to turn. It stays put; it never follows the
-// thumb around the screen.
+// Pixel-art d-pad, drawn on a 32x32 grid and shown at exactly 5 screen px
+// per art pixel (160px) so every edge stays crisp. Each arm has a dark
+// outline, a lit top edge, a shaded bottom edge and a pixel arrow; the held
+// arm sinks and its arrow lights up gold.
+const PAD_PX = 160;
+const ARM: Record<Dir, { x: number; y: number; w: number; h: number; arrow: Array<[number, number, number]> }> = {
+  // arrow rows: [x, y, width] in art pixels
+  up: { x: 12, y: 2, w: 8, h: 10, arrow: [[15, 5, 2], [14, 6, 4], [13, 7, 6]] },
+  down: { x: 12, y: 20, w: 8, h: 10, arrow: [[13, 24, 6], [14, 25, 4], [15, 26, 2]] },
+  left: { x: 2, y: 12, w: 10, h: 8, arrow: [[5, 15, 1], [6, 14, 1], [7, 13, 1]] },
+  right: { x: 20, y: 12, w: 10, h: 8, arrow: [[26, 15, 1], [25, 14, 1], [24, 13, 1]] },
+};
+
+function PadArt({ held }: { held: Dir | null }) {
+  return (
+    <svg width={PAD_PX} height={PAD_PX} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true">
+      {/* Drop shadow, then the outlined cross. */}
+      <rect x="11" y="2" width="10" height="31" className="pad-shadow" />
+      <rect x="2" y="12" width="31" height="10" className="pad-shadow" />
+      <rect x="11" y="1" width="10" height="30" className="pad-outline" />
+      <rect x="1" y="11" width="30" height="10" className="pad-outline" />
+      {/* Hub. */}
+      <rect x="12" y="12" width="8" height="8" className="pad-body" />
+      <rect x="14" y="14" width="4" height="4" className="pad-hub" />
+      {(Object.keys(ARM) as Dir[]).map((d) => {
+        const a = ARM[d];
+        const down = held === d;
+        // A held arm sinks one art pixel and loses its highlight.
+        const sink = down ? 1 : 0;
+        return (
+          <g key={d} className={`pad-arm${down ? ' is-held' : ''}`}>
+            <rect x={a.x} y={a.y} width={a.w} height={a.h} className="pad-body" />
+            {!down && <rect x={a.x} y={a.y} width={a.w} height="1" className="pad-light" />}
+            <rect x={a.x} y={a.y + a.h - 1} width={a.w} height="1" className="pad-dark" />
+            {d === 'left' || d === 'right'
+              ? a.arrow.map(([x, y, w], i) => (
+                  <rect key={i} x={x} y={y + sink} width={w} height={2 + i * 2} className="pad-arrow" />
+                ))
+              : a.arrow.map(([x, y, w], i) => <rect key={i} x={x} y={y + sink} width={w} height="1" className="pad-arrow" />)}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+// A held, centre-bottom d-pad: press an arm to step, hold to keep walking,
+// slide your thumb to turn. It stays put; it never follows the thumb.
 function DPad() {
   const [dir, setDir] = useState<Dir | null>(null);
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
 
   // Restart the walk loop whenever the held direction changes.
   useEffect(() => {
@@ -96,21 +144,12 @@ function DPad() {
 
   const steer = (event: PointerEvent<HTMLDivElement>) => {
     const r = event.currentTarget.getBoundingClientRect();
-    const dx = event.clientX - (r.left + r.width / 2);
-    const dy = event.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy) || 1;
-    const k = Math.min(d, KNOB_REACH) / d;
-    setKnob({ x: dx * k, y: dy * k });
-    setDir(dirOf(dx, dy));
-  };
-  const release = () => {
-    setDir(null);
-    setKnob({ x: 0, y: 0 });
+    setDir(dirOf(event.clientX - (r.left + r.width / 2), event.clientY - (r.top + r.height / 2)));
   };
 
   return (
     <div
-      className={`touch-pad${dir ? ` is-held is-${dir}` : ''}`}
+      className="touch-pad"
       role="group"
       aria-label="Move"
       onPointerDown={(event) => {
@@ -126,14 +165,11 @@ function DPad() {
         // Only while pressed (a hovering mouse doesn't steer).
         if (dir || event.currentTarget.hasPointerCapture(event.pointerId)) steer(event);
       }}
-      onPointerUp={release}
-      onPointerCancel={release}
+      onPointerUp={() => setDir(null)}
+      onPointerCancel={() => setDir(null)}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {(['up', 'right', 'down', 'left'] as const).map((d) => (
-        <span key={d} className={`touch-pad-arrow is-${d}`} aria-hidden="true" />
-      ))}
-      <span className="touch-pad-nub" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} aria-hidden="true" />
+      <PadArt held={dir} />
     </div>
   );
 }
@@ -162,19 +198,19 @@ export function TouchControls() {
             onClick={() => requestExplore()}
             aria-label={exploring ? 'Stop exploring' : 'Explore: walk to the nearest unexplored area'}
           >
-            {exploring ? <StopIcon /> : <CompassIcon />}
+            <PixelIcon rows={exploring ? STOP : COMPASS} />
             <span>{exploring ? 'Stop' : 'Explore'}</span>
           </button>
         )}
         {onStairs ? (
           <button className="touch-action is-stairs" onClick={() => press('Enter')} aria-label="Take the stairs down">
-            <StairsIcon size={20} />
+            <PixelIcon rows={STAIRS} />
             <span>Descend</span>
           </button>
         ) : (
           stairsKnown && (
             <button className="touch-action" onClick={() => requestTravel(stairs!)} aria-label="Walk to the stairs">
-              <StairsIcon size={20} />
+              <PixelIcon rows={STAIRS} />
               <span>Stairs</span>
             </button>
           )
