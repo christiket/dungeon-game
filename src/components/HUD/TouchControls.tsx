@@ -30,9 +30,9 @@ function dirOf(dx: number, dy: number): Dir | null {
   return dy > 0 ? 'down' : 'up';
 }
 
-// Tiny pixel icons from rows of '#' (filled) and '.', at a whole 3 screen px
+// Tiny pixel icons from rows of '#' (filled) and '.', at a whole 2 screen px
 // per pixel so they stay crisp.
-function PixelIcon({ rows, scale = 3 }: { rows: string[]; scale?: number }) {
+function PixelIcon({ rows, scale = 2 }: { rows: string[]; scale?: number }) {
   const cells: Array<[number, number]> = [];
   rows.forEach((row, y) => [...row].forEach((c, x) => c === '#' && cells.push([x, y])));
   return (
@@ -84,23 +84,24 @@ function GearChip({ item, kind }: { item?: Item; kind: 'weapon' | 'armor' }) {
 // arm sinks and its arrow lights up gold.
 const PAD_PX = 160;
 const ARM: Record<Dir, { x: number; y: number; w: number; h: number; arrow: Array<[number, number, number]> }> = {
+  // Thick arms (12 art px wide) for a big tap area; small 2-row arrows.
   // arrow rows: [x, y, width] in art pixels
-  up: { x: 12, y: 2, w: 8, h: 10, arrow: [[15, 5, 2], [14, 6, 4], [13, 7, 6]] },
-  down: { x: 12, y: 20, w: 8, h: 10, arrow: [[13, 24, 6], [14, 25, 4], [15, 26, 2]] },
-  left: { x: 2, y: 12, w: 10, h: 8, arrow: [[5, 15, 1], [6, 14, 1], [7, 13, 1]] },
-  right: { x: 20, y: 12, w: 10, h: 8, arrow: [[26, 15, 1], [25, 14, 1], [24, 13, 1]] },
+  up: { x: 10, y: 2, w: 12, h: 8, arrow: [[15, 5, 2], [14, 6, 4]] },
+  down: { x: 10, y: 22, w: 12, h: 8, arrow: [[14, 25, 4], [15, 26, 2]] },
+  left: { x: 2, y: 10, w: 8, h: 12, arrow: [[5, 15, 1], [6, 14, 1]] },
+  right: { x: 22, y: 10, w: 8, h: 12, arrow: [[26, 15, 1], [25, 14, 1]] },
 };
 
 function PadArt({ held }: { held: Dir | null }) {
   return (
     <svg width={PAD_PX} height={PAD_PX} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true">
       {/* Drop shadow, then the outlined cross. */}
-      <rect x="11" y="2" width="10" height="31" className="pad-shadow" />
-      <rect x="2" y="12" width="31" height="10" className="pad-shadow" />
-      <rect x="11" y="1" width="10" height="30" className="pad-outline" />
-      <rect x="1" y="11" width="30" height="10" className="pad-outline" />
+      <rect x="10" y="2" width="14" height="30" className="pad-shadow" />
+      <rect x="2" y="10" width="30" height="14" className="pad-shadow" />
+      <rect x="9" y="1" width="14" height="30" className="pad-outline" />
+      <rect x="1" y="9" width="30" height="14" className="pad-outline" />
       {/* Hub. */}
-      <rect x="12" y="12" width="8" height="8" className="pad-body" />
+      <rect x="10" y="10" width="12" height="12" className="pad-body" />
       <rect x="14" y="14" width="4" height="4" className="pad-hub" />
       {(Object.keys(ARM) as Dir[]).map((d) => {
         const a = ARM[d];

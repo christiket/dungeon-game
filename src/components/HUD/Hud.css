@@ -574,31 +574,32 @@ button.hud-slot:active {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Pixel palette, matching the dungeon's dusky stone. */
+/* Pixel palette: translucent dusky stone, so the pad recedes behind the
+   game and only the held arm speaks up. */
 .pad-shadow {
-  fill: rgba(0, 0, 0, 0.45);
+  fill: rgba(0, 0, 0, 0.25);
 }
 .pad-outline {
-  fill: #0c0a12;
+  fill: rgba(8, 7, 12, 0.55);
 }
 .pad-body {
-  fill: #3a3550;
+  fill: rgba(58, 53, 80, 0.42);
 }
 .pad-light {
-  fill: #5e5880;
+  fill: rgba(255, 255, 255, 0.07);
 }
 .pad-dark,
 .pad-hub {
-  fill: #25212f;
+  fill: rgba(0, 0, 0, 0.22);
 }
 .pad-arrow {
-  fill: #cfc8e6;
+  fill: rgba(207, 200, 230, 0.5);
 }
 .pad-arm.is-held .pad-body {
-  fill: #2d2940;
+  fill: rgba(58, 53, 80, 0.7);
 }
 .pad-arm.is-held .pad-arrow {
-  fill: #f2c14e;
+  fill: rgba(242, 193, 78, 0.9);
 }
 
 /* Right-hand column, bottom up: Explore, Stairs / Descend, items, then
@@ -634,16 +635,15 @@ button.hud-slot:active {
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #3a3550;
-  color: #cfc8e6;
+  background: rgba(40, 36, 56, 0.5);
+  color: rgba(207, 200, 230, 0.55);
   box-shadow:
-    0 -3px 0 0 #0c0a12,
-    0 3px 0 0 #0c0a12,
-    -3px 0 0 0 #0c0a12,
-    3px 0 0 0 #0c0a12,
-    inset 0 3px 0 0 #5e5880,
-    inset 0 -3px 0 0 #25212f,
-    0 6px 0 0 rgba(0, 0, 0, 0.45);
+    0 -3px 0 0 rgba(8, 7, 12, 0.5),
+    0 3px 0 0 rgba(8, 7, 12, 0.5),
+    -3px 0 0 0 rgba(8, 7, 12, 0.5),
+    3px 0 0 0 rgba(8, 7, 12, 0.5),
+    inset 0 3px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 -3px 0 0 rgba(0, 0, 0, 0.2);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -669,24 +669,23 @@ button.hud-slot:active {
 .hud .touch-action:active {
   transform: translateY(3px);
   box-shadow:
-    0 -3px 0 0 #0c0a12,
-    0 3px 0 0 #0c0a12,
-    -3px 0 0 0 #0c0a12,
-    3px 0 0 0 #0c0a12,
-    inset 0 -3px 0 0 #25212f;
+    0 -3px 0 0 rgba(8, 7, 12, 0.5),
+    0 3px 0 0 rgba(8, 7, 12, 0.5),
+    -3px 0 0 0 rgba(8, 7, 12, 0.5),
+    3px 0 0 0 rgba(8, 7, 12, 0.5),
+    inset 0 -3px 0 0 rgba(0, 0, 0, 0.2);
+  color: rgba(207, 200, 230, 0.9);
 }
 
 /* Equipped gear: a gold frame, and not pressable. */
 .hud .touch-item.is-gear {
-  background: #2c2838;
+  background: rgba(40, 33, 20, 0.45);
   box-shadow:
-    0 -3px 0 0 #0c0a12,
-    0 3px 0 0 #0c0a12,
-    -3px 0 0 0 #0c0a12,
-    3px 0 0 0 #0c0a12,
-    inset 0 3px 0 0 #8a6a28,
-    inset 0 -3px 0 0 #3a2a0e,
-    0 6px 0 0 rgba(0, 0, 0, 0.45);
+    0 -3px 0 0 rgba(8, 7, 12, 0.5),
+    0 3px 0 0 rgba(8, 7, 12, 0.5),
+    -3px 0 0 0 rgba(8, 7, 12, 0.5),
+    3px 0 0 0 rgba(8, 7, 12, 0.5),
+    inset 0 3px 0 0 rgba(242, 193, 78, 0.18);
 }
 
 .hud .touch-item.is-gear:active {
@@ -694,44 +693,33 @@ button.hud-slot:active {
 }
 
 .hud .touch-item.is-gear.is-fused {
-  background: #3a2f1a;
+  background: rgba(58, 47, 26, 0.5);
 }
 
 .touch-divider {
   flex: none;
-  width: 24px;
+  width: 18px;
   height: 3px;
   margin: 2px 0;
-  background: #0c0a12;
+  background: rgba(8, 7, 12, 0.4);
 }
 
 /* Exploring: lit violet, and tapping it stops. */
 .hud .touch-action.is-active {
-  background: #4a3f7a;
-  color: #e4ddff;
+  background: rgba(74, 63, 122, 0.6);
+  color: rgba(228, 221, 255, 0.9);
 }
 
-/* Standing on the stairs: the way down glows gold, in steps. */
+/* Standing on the stairs: the way down is tinted gold, quietly. */
 .hud .touch-action.is-stairs {
-  background: #5a4318;
-  color: #ffd76a;
+  background: rgba(70, 52, 20, 0.6);
+  color: rgba(255, 215, 106, 0.85);
   box-shadow:
-    0 -3px 0 0 #1a1206,
-    0 3px 0 0 #1a1206,
-    -3px 0 0 0 #1a1206,
-    3px 0 0 0 #1a1206,
-    inset 0 3px 0 0 #8a6a28,
-    inset 0 -3px 0 0 #3a2a0e,
-    0 0 0 6px rgba(242, 193, 78, 0.28);
-  animation:
-    touch-stairs-in 0.15s steps(3, end),
-    pixel-glow 1.2s steps(2, end) infinite;
-}
-
-@keyframes pixel-glow {
-  50% {
-    filter: brightness(1.3);
-  }
+    0 -3px 0 0 rgba(26, 18, 6, 0.6),
+    0 3px 0 0 rgba(26, 18, 6, 0.6),
+    -3px 0 0 0 rgba(26, 18, 6, 0.6),
+    3px 0 0 0 rgba(26, 18, 6, 0.6),
+    inset 0 3px 0 0 rgba(242, 193, 78, 0.22);
 }
 
 @keyframes touch-stairs-in {
@@ -932,3 +920,11 @@ button.hud-slot:active {
 }
 
 
+
+/* Keep the column quiet: item art and badges slightly dimmed. */
+.hud .touch-item > :not(.hud-slot-badge) {
+  opacity: 0.8;
+}
+.hud .touch-item .hud-slot-badge {
+  opacity: 0.75;
+}
